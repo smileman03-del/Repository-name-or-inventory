@@ -1850,6 +1850,21 @@ const DEFAULT_SPECIAL_OPTS = {
     if(typeof updateStorageBadge === 'function') updateStorageBadge();
   }
 
+  // PDF 내보내기용: 같은 차트번호+수술일자 기록이 있으면 덮어쓰고, 없으면 새로 저장 (화면 초기화/팝업 없음)
+  async function saveForPdf(data){
+    const dupKey = await findDuplicateKey(data);
+    const key = dupKey || ('record:' + Date.now());
+    const jsonStr = JSON.stringify(data);
+    const res = await window.storage.set(key, jsonStr, false);
+    if(!res) throw new Error('no result');
+    let cloudOk = null;
+    if(window._cloudEnabled && window._gasUrl){
+      try { await cloudSave(key, jsonStr); cloudOk = true; } catch(e){ cloudOk = false; }
+    }
+    if(typeof updateStorageBadge === 'function') updateStorageBadge();
+    return { key: key, overwrote: !!dupKey, cloudOk: cloudOk };
+  }
+
   async function saveRecord(){
     const data = collectData();
     const missing = validate(data);
@@ -1914,6 +1929,10 @@ const DEFAULT_SPECIAL_OPTS = {
     const pdfBtn = document.getElementById('pdfBtn');
     const originalLabel = pdfBtn.textContent;
     pdfBtn.disabled = true; pdfBtn.textContent = 'PDF 생성 중…';
+    // PDF 내보내기 전에 먼저 기록 저장 (PDF 생성이 실패/취소돼도 입력 내용은 남도록)
+    let saveInfo = null, saveFailed = false;
+    try { saveInfo = await saveForPdf(data); }
+    catch(saveErr){ console.error(saveErr); saveFailed = true; }
     let holder = null;
     let overlayEl = null;
     try{
@@ -2146,8 +2165,13 @@ const DEFAULT_SPECIAL_OPTS = {
         URL.revokeObjectURL(url);
       }
 
-      showBanner('banner', 'PDF 파일이 저장되었습니다. 새 기록 작성을 위해 화면이 초기화되었습니다.', true);
-      clearAll();
+      if(saveFailed){
+        showBanner('banner', 'PDF 파일은 저장되었지만 기록 저장에 실패했습니다. 화면은 그대로 두었으니 [저장] 버튼을 눌러주세요.', false);
+      } else {
+        const cloudMsg = saveInfo && saveInfo.cloudOk === true ? ' ☁️ 구글 시트에도 동기화되었습니다.' : (saveInfo && saveInfo.cloudOk === false ? ' (시트 동기화는 실패)' : '');
+        showBanner('banner', 'PDF 파일과 기록이 함께 저장되었습니다.' + (saveInfo && saveInfo.overwrote ? ' (같은 환자·날짜 기록에 덮어씀)' : '') + cloudMsg + ' 새 기록 작성을 위해 화면이 초기화되었습니다.', true);
+        clearAll();
+      }
     }catch(e){
       console.error(e);
       showBanner('banner', 'PDF 생성 중 오류가 발생했습니다. 다시 시도해주세요.', false);
