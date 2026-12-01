@@ -1414,6 +1414,12 @@ sbSelectRegion('full', false);
     setChart("");
     state.cond = {}; state.sig = { patient: "", guardian: "" };
     renderCond(); renderSigs(); setToday(); $("condEtc").value = "";
+    /* 수술 설명 그림 미리보기도 초기화 */
+    try {
+      var rpc = document.getElementById('sb-preview-canvas'), rph = document.getElementById('sb-preview-hint');
+      if (rpc) { rpc.style.display = 'none'; }
+      if (rph) { rph.style.display = ''; }
+    } catch(e) {}
     // localStorage 완전 초기화 (상단 내비바 환자명 포함)
     try { localStorage.removeItem('cheonan_nav_state'); } catch(e) {}
     try { localStorage.removeItem('bg_pending_claim'); } catch(e) {}
@@ -1500,9 +1506,24 @@ sbSelectRegion('full', false);
       sig: JSON.parse(JSON.stringify(state.sig)),
       docs: JSON.parse(JSON.stringify(state.docs)),
       drawing: (function() {
+        /* 수술 설명 그림 = 3페이지 미리보기 캔버스(sb-preview-canvas). 용량을 줄여(JPEG) 저장 */
         try {
-          var c = document.getElementById('drawingCanvas');
-          return c ? c.toDataURL('image/png') : '';
+          var c = document.getElementById('sb-preview-canvas');
+          if (!c || c.style.display === 'none' || !c.width || !c.height) return '';
+          var best = '';
+          var widths = [720, 560, 440, 340], quals = [0.7, 0.55, 0.4];
+          for (var wi = 0; wi < widths.length; wi++) {
+            var w = Math.min(widths[wi], c.width);
+            var h = Math.round(c.height * w / c.width);
+            var t = document.createElement('canvas'); t.width = w; t.height = h;
+            var tx = t.getContext('2d'); tx.fillStyle = '#ffffff'; tx.fillRect(0, 0, w, h);
+            tx.drawImage(c, 0, 0, w, h);
+            for (var qi = 0; qi < quals.length; qi++) {
+              best = t.toDataURL('image/jpeg', quals[qi]);
+              if (best.length <= 40000) return best;
+            }
+          }
+          return best;
         } catch(e) { return ''; }
       })()
     };
@@ -1522,16 +1543,26 @@ sbSelectRegion('full', false);
     if (d.sig) state.sig = d.sig;
     if (d.docs) { state.docs = d.docs; renderDocs(); }
     renderCond(); renderSigs();
-    if (d.drawing) {
-      try {
-        var c = document.getElementById('drawingCanvas');
-        if (c) {
+    /* 수술 설명 그림 복원 (3페이지 미리보기) */
+    try {
+      var pc = document.getElementById('sb-preview-canvas');
+      var ph = document.getElementById('sb-preview-hint');
+      if (pc) {
+        if (d.drawing) {
           var img = new Image();
-          img.onload = function() { c.getContext('2d').drawImage(img, 0, 0); };
+          img.onload = function() {
+            pc.width = img.naturalWidth; pc.height = img.naturalHeight;
+            pc.getContext('2d').drawImage(img, 0, 0);
+            pc.style.display = 'block';
+            if (ph) ph.style.display = 'none';
+          };
           img.src = d.drawing;
+        } else {
+          pc.style.display = 'none';
+          if (ph) ph.style.display = '';
         }
-      } catch(e) {}
-    }
+      }
+    } catch(e) {}
   }
 
   function saveRecord() {
