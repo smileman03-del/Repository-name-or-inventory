@@ -15,3 +15,8 @@
 
 ## 발행 흐름
 초안 → 검수 → Uplika로 네이버 발행 → 카드뉴스(Canva) → 릴스/틱톡
+
+## 카드뉴스 만들기 (Canva 없이, 1080x1350 PNG 5장)
+1. `tools/cards.json` 에 글별 카드 문구 작성
+2. `cd parkgolf-blog/tools && node make_cards.js` (Playwright 필요)
+3. 결과: `cards/<글키>/card1.png ~ card5.png` → 인스타 업로드용
