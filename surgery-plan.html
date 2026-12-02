@@ -1083,7 +1083,7 @@ function openStatsModal() {
 
         <!-- PDF 내보내기 버튼 -->
         <div style="text-align:center;padding-top:8px;">
-          <button onclick="printStatsAsPDF({total:${total},completed:${completed},scheduled:${scheduled},cancelled:${cancelled},byMonth:${JSON.stringify(Object.fromEntries(monthSorted))},byType:${JSON.stringify(byType)},byAnesthesia:${JSON.stringify(byAnesthesia)},byDow:${JSON.stringify(byDow)},byDoctor:${JSON.stringify(byDoctor)}})"
+          <button data-d="${encodeURIComponent(JSON.stringify({total:total,completed:completed,scheduled:scheduled,cancelled:cancelled,byMonth:Object.fromEntries(monthSorted),byType:byType,byAnesthesia:byAnesthesia,byDow:byDow,byDoctor:byDoctor}))}" onclick="printStatsAsPDF(JSON.parse(decodeURIComponent(this.dataset.d)))"
             style="background:#2f6fb0;color:#fff;border:none;border-radius:10px;padding:12px 32px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.5px;box-shadow:0 4px 12px rgba(99,102,241,0.3);">
             📄 PDF로 내보내기
           </button>
@@ -1111,12 +1111,12 @@ function printStatsAsPDF(d) {
       <input id="pdfFilenameInput" type="text" value="${defaultName}"
         style="width:100%;border:2px solid #e2e8f0;border-radius:10px;padding:11px 14px;font-size:14px;outline:none;box-sizing:border-box;transition:border-color .15s;"
         onfocus="this.style.borderColor='#2f6fb0'" onblur="this.style.borderColor='#e2e8f0'">
-      <p style="margin:8px 0 0 2px;font-size:12px;color:#94a3b8;">💡 브라우저 인쇄창에서 "PDF로 저장"을 선택하면 입력한 파일명으로 저장됩니다.</p>
+      <p style="margin:8px 0 0 2px;font-size:12px;color:#94a3b8;">💡 "저장 위치 선택"을 누르면 폴더와 파일명을 직접 지정할 수 있습니다. (크롬·엣지) 지원 안 되는 브라우저는 다운로드 폴더에 저장됩니다.</p>
       <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end;">
         <button onclick="document.getElementById('pdfFilenameDlg').remove()"
           style="padding:10px 22px;border:2px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;color:#64748b;">취소</button>
         <button id="pdfConfirmBtn"
-          style="padding:10px 28px;background:#2f6fb0;color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700;box-shadow:0 4px 12px rgba(99,102,241,0.3);">📄 저장</button>
+          style="padding:10px 28px;background:#2f6fb0;color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700;box-shadow:0 4px 12px rgba(99,102,241,0.3);">📁 저장 위치 선택</button>
       </div>
     </div>`;
   document.body.appendChild(dlg);
@@ -1128,14 +1128,37 @@ function printStatsAsPDF(d) {
     if (e.key === 'Escape') dlg.remove();
   });
 
-  document.getElementById('pdfConfirmBtn').onclick = () => {
-    const filename = (document.getElementById('pdfFilenameInput').value.trim() || defaultName);
+  document.getElementById('pdfConfirmBtn').onclick = async () => {
+    const filename = (document.getElementById('pdfFilenameInput').value.trim() || defaultName).replace(/\.pdf$/i,'');
+    let handle = null;
+    if (window.showSaveFilePicker) {
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: filename + '.pdf',
+          types: [{ description: 'PDF 문서', accept: { 'application/pdf': ['.pdf'] } }]
+        });
+      } catch (e) {
+        if (e && e.name === 'AbortError') return; // 사용자가 취소
+        handle = null; // 지원 안 되면 일반 다운로드로 대체
+      }
+    }
     dlg.remove();
-    _doPrintStatsPDF(d, filename, dateStr);
+    _doPrintStatsPDF(d, filename, dateStr, handle);
   };
 }
 
-function _doPrintStatsPDF(d, filename, dateStr) {
+function _loadHtml2pdf() {
+  return new Promise((res, rej) => {
+    if (window.html2pdf) return res();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    sc.onload = () => res();
+    sc.onerror = () => rej(new Error('PDF 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function _doPrintStatsPDF(d, filename, dateStr, handle) {
   const dowNames = {mon:'월',tue:'화',wed:'수',thu:'목',fri:'금',sat:'토',sun:'일'};
 
   function tableRows(obj) {
@@ -1150,14 +1173,9 @@ function _doPrintStatsPDF(d, filename, dateStr) {
     </div>`;
   }
 
-  // 브라우저는 페이지 타이틀을 PDF 파일명으로 사용
-  const originalTitle = document.title;
-  document.title = filename;
-
   const printDiv = document.createElement('div');
-  printDiv.id = 'statsPrintArea';
   printDiv.innerHTML = `
-    <div style="font-family:'Noto Sans KR',sans-serif;max-width:780px;margin:0 auto;padding:28px 32px;color:#1e293b;">
+    <div style="font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;width:780px;max-width:780px;background:#fff;margin:0 auto;padding:28px 32px;color:#1e293b;">
       <div style="text-align:center;margin-bottom:28px;padding-bottom:20px;border-bottom:3px solid #2f6fb0;">
         <div style="font-size:22px;font-weight:900;color:#2f6fb0;margin-bottom:4px;">📊 수술 통계 보고서</div>
         <div style="font-size:12px;color:#64748b;">천안본정형외과 | ${dateStr} 기준</div>
@@ -1193,24 +1211,42 @@ function _doPrintStatsPDF(d, filename, dateStr) {
       </div>
     </div>`;
 
-  const styleEl = document.createElement('style');
-  styleEl.id = 'statsPrintStyle';
-  styleEl.textContent = `@media print { body > *:not(#statsPrintArea) { display:none !important; } #statsPrintArea { display:block !important; } }`;
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#1e293b;color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:700;z-index:500;box-shadow:0 8px 24px rgba(0,0,0,.3);';
+  toast.textContent = 'PDF 만드는 중입니다...';
+  document.body.appendChild(toast);
 
-  document.head.appendChild(styleEl);
-  document.body.appendChild(printDiv);
-  window.print();
+  try {
+    await _loadHtml2pdf();
+    const blob = await html2pdf().set({
+      margin: [8, 8, 8, 8],
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'] }
+    }).from(printDiv).outputPdf('blob');
 
-  function cleanup() {
-    document.title = originalTitle;
-    const s = document.getElementById('statsPrintStyle');
-    const p = document.getElementById('statsPrintArea');
-    if (s) s.remove();
-    if (p) p.remove();
-    window.removeEventListener('afterprint', cleanup);
+    if (handle) {
+      const w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      toast.textContent = '✅ 지정한 위치에 저장했습니다.';
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast.textContent = '✅ 다운로드 폴더에 저장했습니다.';
+    }
+    setTimeout(() => toast.remove(), 2500);
+  } catch (err) {
+    toast.remove();
+    alert('PDF 저장에 실패했습니다: ' + (err && err.message ? err.message : err));
   }
-  window.addEventListener('afterprint', cleanup);
-  setTimeout(cleanup, 3000);
 }
 </script>
 <script>(function(){var FS=[0.9,1,1.15,1.3,1.5],KEY='bone_fs_'+(location.pathname.split('/').pop()||'x'),idx=1,pr=0,pd=0;try{var v=parseInt(localStorage.getItem(KEY),10);if(v>=0&&v<FS.length)idx=v;}catch(e){}function apply(){var z=(pr||pd||FS[idx]===1)?'':FS[idx];document.body.style.zoom=z;var d=document.getElementById('fsDown'),u=document.getElementById('fsUp');if(d)d.disabled=idx<=0;if(u)u.disabled=idx>=FS.length-1;}function set(n){idx=n;try{localStorage.setItem(KEY,String(idx));}catch(e){}apply();}var st=document.createElement('style');st.textContent='#fsBox{position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);border:1px solid #cfd6dd;border-radius:100px;padding:3px 4px 3px 10px;font:700 12px sans-serif;color:#223;box-shadow:0 2px 8px rgba(0,0,0,.2)}#fsBox button{width:36px;height:32px;border-radius:100px;border:1px solid #cfd6dd;background:#fff;color:#223;font:800 13px sans-serif;cursor:pointer;padding:0}#fsBox button:disabled{opacity:.35;cursor:default}#cnav #fsBox{position:static;margin-left:6px;padding:1px 3px 1px 8px;font-size:11px;background:rgba(255,255,255,.15);border:0;color:#fff;box-shadow:none;flex-shrink:0;white-space:nowrap}#cnav #fsBox button{width:26px;height:22px;font-size:11px;background:#fff;color:#1a3a5c;border:0}@media print{#fsBox{display:none!important}}';document.head.appendChild(st);var b=document.createElement('div');b.id='fsBox';b.innerHTML='글씨 크기<button type="button" id="fsDown" aria-label="글씨 작게">A−</button><button type="button" id="fsUp" aria-label="글씨 크게">A+</button>';var nv=document.getElementById('cnav');if(nv)nv.insertBefore(b,document.getElementById('cnavPt'));else document.documentElement.appendChild(b);document.getElementById('fsDown').onclick=function(){if(idx>0)set(idx-1);};document.getElementById('fsUp').onclick=function(){if(idx<FS.length-1)set(idx+1);};window.addEventListener('beforeprint',function(){pr=1;apply();});window.addEventListener('afterprint',function(){pr=0;apply();});var h=window.html2canvas;if(typeof h==='function'){window.html2canvas=function(){pd++;apply();var p=h.apply(this,arguments),f=function(){pd=Math.max(0,pd-1);apply();};p.then(f,f);return p;};for(var k in h)window.html2canvas[k]=h[k];}var g=window.html2pdf;if(typeof g==='function'){var tm;window.html2pdf=function(){pd=1;apply();clearTimeout(tm);tm=setTimeout(function(){pd=0;apply();},90000);return g.apply(this,arguments);};for(var k2 in g)window.html2pdf[k2]=g[k2];var P=g.Worker&&g.Worker.prototype;['save','output','outputPdf'].forEach(function(m){if(P&&typeof P[m]==='function'){var o=P[m];P[m]=function(){var r=o.apply(this,arguments),f=function(){pd=0;apply();};Promise.resolve(r).then(f,f);return r;};}});}apply();})();</script></body>
