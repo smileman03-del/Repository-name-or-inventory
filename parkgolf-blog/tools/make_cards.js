@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'cards.json'), 'utf8'));
+const photoUri = 'data:image/png;base64,' +
+  fs.readFileSync(path.join(__dirname, '..', 'assets', 'coach.png')).toString('base64');
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
 
 const html = (c, i, n) => `<!doctype html><meta charset="utf-8"><style>
@@ -17,7 +19,10 @@ h1{font-size:${i === 0 ? 100 : 92}px;line-height:1.35;font-weight:900;margin-bot
 p{font-size:52px;line-height:1.5;opacity:.9;word-break:keep-all}
 .brand{position:absolute;left:110px;bottom:80px;font-size:38px;font-weight:700;opacity:.75}
 .num{position:absolute;right:110px;bottom:80px;font-size:38px;opacity:.6}
-</style><body><div class="tag">${esc(c.tag)}</div><h1>${esc(c.title)}</h1><p>${esc(c.sub)}</p>
+.coach{position:absolute;right:110px;top:110px;width:210px;height:210px;border-radius:50%;object-fit:cover;
+ border:10px solid ${c.last ? 'rgba(255,255,255,.85)' : '#fff'};box-shadow:0 8px 30px rgba(18,51,95,.25)}
+.coachname{position:absolute;right:110px;top:345px;width:210px;text-align:center;font-size:30px;font-weight:700;opacity:.85}
+</style><body>${c.photo ? `<img class="coach" src="${photoUri}"><div class="coachname">안전코치</div>` : ''}<div class="tag">${esc(c.tag)}</div><h1>${esc(c.title)}</h1><p>${esc(c.sub)}</p>
 <div class="brand">파크골프 안전코치</div><div class="num">${i + 1} / ${n}</div></body>`;
 
 (async () => {
