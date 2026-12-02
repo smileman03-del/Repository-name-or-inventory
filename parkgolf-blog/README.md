@@ -20,3 +20,7 @@
 1. `tools/cards.json` 에 글별 카드 문구 작성
 2. `cd parkgolf-blog/tools && node make_cards.js` (Playwright 필요)
 3. 결과: `cards/<글키>/card1.png ~ card5.png` → 인스타 업로드용
+
+## Canva 편집용 템플릿 (PPTX)
+- `python3 tools/make_template.py [글키]` → `templates/<글키>.pptx` (글자 편집 가능, 1080x1350)
+- Canva: 홈 → 만들기 → 파일 가져오기(Import file) → PPTX 선택 → 글자 클릭해 수정
