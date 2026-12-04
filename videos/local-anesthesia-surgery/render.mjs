@@ -5,7 +5,7 @@ import { createCanvas, GlobalFonts, loadImage } from '../../skills/directing-sti
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
-const W = 1280, H = 720, FPS = 24, DUR = 92;
+const W = 1280, H = 720, FPS = 24, DUR = 108;
 const OW = 1920, OH = 1080; // 출력 해상도(1080p): 그림은 1280x720 좌표로 그리고 1.5배 확대 렌더링
 const LOGO = await loadImage(fs.readFileSync(new URL('../assets/bone-logo.jpg', import.meta.url)));
 const FONT = process.env.KR_FONT || '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc';
@@ -382,9 +382,9 @@ function S5(c, t) { // 손은 심장보다 높이, 발도 누워서 심장보다
   c.restore();
 }
 
-function S6(c, t) { // 내리면 붓고 통증 + 마무리
+function S6(c, t) { // 올리면 ○, 내리면 ×: 붓고 통증
   sceneGround(c);
-  const one = (x, scale, footLift, swell, check_, label) => {
+  const one = (x, scale, footLift, swell, check_) => {
     c.save(); c.translate(x, GROUND); c.scale(scale, scale); c.translate(-470, -GROUND);
     const st = lying(c, 470, GROUND - 2, 1, footLift, { level: 1, t: t * 6 });
     iceI(c, st.hand[0], st.hand[1] - 26, 0.55);
@@ -392,15 +392,56 @@ function S6(c, t) { // 내리면 붓고 통증 + 마무리
     if (check_ > 0) { c.save(); c.globalAlpha = check_; check(c, st.foot[0] + 20, st.foot[1] - 56, 1.6, GOLD, 11); c.restore(); }
     c.restore();
   };
-  const lowerK = seg(t, 0.6, 1.8), back = seg(t, 4.4, 5.2);
-  const lf = lerp(1, 0, lowerK) + back * 1;           // 왼쪽: 내렸다가 다시 올림
-  const sw = seg(t, 1.8, 2.6) * (1 - back);
-  one(330, 0.95, clamp(lf), sw, 0, '내리면');
-  const ck = seg(t, 2.6, 3.2) * (1 - seg(t, 5.0, 5.4));
-  one(950, 0.95, 1, 0, ck, '올리면');
-  c.save(); c.globalAlpha = 1 - seg(t, 5.0, 5.4); line(c, [[640, 120], [640, 520]], GOLD, 4); c.restore();
-  if (t < 5.0) { labelTxt(c, 330, 150, '내리면 붓고 통증', 1 - seg(t, 4.6, 5.0), 42); labelTxt(c, 950, 150, '올리면 편안', 1 - seg(t, 4.6, 5.0), 42); }
-  const card = seg(t, 5.2, 6.2); if (card > 0) drawCard(c, card, ['일반 안내이며 개인 상태에 따라 다를 수 있습니다.', '정확한 안내는 김진일 원장님께 확인하세요.']);
+  const lowerK = seg(t, 0.6, 2.0), back = seg(t, 7.0, 8.2);
+  one(330, 0.95, clamp(lerp(1, 0, lowerK) + back), seg(t, 2.0, 3.0) * (1 - back), 0);
+  one(950, 0.95, 1, 0, seg(t, 3.0, 3.6));
+  line(c, [[640, 200], [640, 520]], GOLD, 4);
+  const xk = seg(t, 3.0, 3.6) * (1 - back); if (xk > 0) { c.save(); c.globalAlpha = xk; xMark(c, 330, 270, 3.4); c.restore(); labelTxt(c, 330, 385, '내리면', xk, 46); }
+  const ok = seg(t, 3.0, 3.6); if (ok > 0) { c.save(); c.globalAlpha = ok; circle(c, 950, 270, 52, GOLD, null, 13); c.restore(); labelTxt(c, 950, 385, '올리면', ok, 46); }
+}
+
+// 장면 위 큰 소제목: 번호(0이면 번호 없음) + 핵심 한 줄
+function header(c, num, text, a) {
+  c.save(); c.globalAlpha = a; c.font = '58px KR'; const w = c.measureText(text).width, off = num ? 70 : 0, x0 = 640 - (off + w) / 2;
+  if (num) { circle(c, x0 + 28, 130, 30, GOLD, GOLD, 4); c.font = 'bold 40px KR'; c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.fillText(String(num), x0 + 28, 144); }
+  c.font = '58px KR'; c.textAlign = 'left'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = '#ffffff'; c.strokeText(text, x0 + off, 148); c.fillStyle = INK; c.fillText(text, x0 + off, 148); c.restore();
+}
+const HEADS = [
+  [],
+  [[0.3, 9.7, 1, '챙길 것 · 편한 옷']],
+  [[0.3, 4.6, 1, '챙길 것 · 하의'], [4.8, 9.7, 2, '주의사항']],
+  [[0.3, 9.7, 3, '수술 후 · 얼음찜질']],
+  [[0.3, 9.7, 4, '손·발은 심장보다 높이']],
+  [[0.3, 9.7, 4, '올리면 ○ · 내리면 ×']],
+  [[0.3, 9.7, 0, '꼭 기억하세요']],
+  [],
+];
+
+function S7(c, t) { // 꼭 기억하세요: 핵심 요약 카드
+  const cards = [
+    [0.8, 240, 262, '편한 옷', (cx, cy) => shirt(c, cx, cy - 18, 1.1), 'ok'],
+    [1.8, 640, 262, '약은 그대로', (cx, cy) => { pill(c, cx, cy - 18, 0.3, 1.6); }, 'ok'],
+    [2.8, 1040, 262, '장신구는 빼기', (cx, cy) => { ring(c, cx - 70, cy - 14); necklace(c, cx, cy - 22, 0.9); earring(c, cx + 70, cy - 24, 1.0); }, 'x'],
+    [4.4, 440, 450, '수술 후 얼음찜질', (cx, cy) => { towelI(c, cx - 38, cy - 8, 0.7); iceI(c, cx + 38, cy - 22, 0.8); }, 'ok'],
+    [6.0, 840, 450, '손·발은 심장보다 높이', (cx, cy) => { heartI(c, cx - 36, cy - 10, 1.0, t * 6); line(c, [[cx + 40, cy + 6], [cx + 40, cy - 46]], GOLD, 8); line(c, [[cx + 24, cy - 28], [cx + 40, cy - 50], [cx + 56, cy - 28]], GOLD, 8); }, 'ok'],
+  ];
+  cards.forEach(([st, cx, cy, lb, icon, mark]) => {
+    const a = seg(t, st, st + 0.7); if (a <= 0) return;
+    c.save(); c.globalAlpha = a; const pop = 0.92 + 0.08 * a; c.translate(cx, cy); c.scale(pop, pop); c.translate(-cx, -cy);
+    rr(c, cx - 180, cy - 84, 360, 168, 18, INK, '#ffffff', 5); icon(cx, cy);
+    fitText(c, lb, 320, 38, cx, cy + 66, INK);
+    const mk = seg(t, st + 0.7, st + 1.3); if (mk > 0) { c.globalAlpha = a * mk; if (mark === 'ok') check(c, cx + 140, cy - 54, 1.1, GOLD, 9); else xMark(c, cx + 140, cy - 54, 0.9); }
+    c.restore();
+  });
+}
+
+function S8(c, t) { // 마무리: 배웅 + 안내 카드
+  sceneGround(c);
+  door(c, 200, GROUND, 200);
+  const wv = seg(t, 0.6, 1.2) * (1 - seg(t, CARD_AT - 0.6, CARD_AT));
+  c.save(); c.globalAlpha = 1 - seg(t, CARD_AT, CARD_AT + 0.6); nurse(c, 400, GROUND, { ...STAND, armL: { a: lerp(-0.12, -2.5 - 0.35 * Math.sin(t * 12), wv), b: lerp(-0.05, -2.5 - 0.35 * Math.sin(t * 12), wv) } }, -1); c.restore();
+  glow(c, 265, GROUND - 100, 220, '#e8a317', seg(t, 0.2, 1.0) * (1 - seg(t, CARD_AT - 0.5, CARD_AT + 0.5)));
+  const card = seg(t, CARD_AT, CARD_AT + 1.0); if (card > 0) drawCard(c, card, ['일반 안내이며 개인 상태에 따라 다를 수 있습니다.', '정확한 안내는 김진일 원장님께 확인하세요.']);
 }
 
 const CAPS = [
@@ -409,13 +450,16 @@ const CAPS = [
   [[0.3, 4.6, '다리 수술은 무릎 위까지 올라가는 하의를 입으세요.'], [4.8, 9.7, '약은 임의로 끊지 말고, 장신구는 빼고 오세요.']],
   [[0.3, 4.8, '수술 후에는 수술 부위에 수건을 대고 얼음찜질을 해 주세요.'], [5.0, 9.7, '시간과 횟수는 정해져 있지 않고, 너무 차갑지 않게만 해 주세요.']],
   [[0.3, 4.6, '손은 심장보다 높이,'], [4.8, 9.7, '발도 누워서 심장보다 높이 올려 주세요.']],
-  [[0.3, 4.6, '내리면 붓고 통증이 생깁니다.'], [4.8, 9.7, '궁금한 점은 김진일 원장님께 확인하세요.']],
+  [[0.3, 9.7, '내리면 붓고 통증이 생깁니다.']],
+  [[0.3, 2.6, '꼭 기억하세요.'], [2.8, 6.2, '편한 옷, 약은 그대로, 장신구는 빼고,'], [6.4, 9.7, '수술 후에는 얼음찜질, 손과 발은 심장보다 높이.']],
+  [[0.3, 9.7, '궁금한 점은 김진일 원장님께 확인하세요.']],
 ];
 
-const SCENES = [S1, S2, S3, S4, S5, S6];
+const SCENES = [S1, S2, S3, S4, S5, S6, S7, S8];
 
 // 장면별 실제 길이(초). 장면 안의 동작·자막은 0~10 기준 시간으로 설계했고, 길이에 맞춰 천천히 늘려 재생한다.
-const DURS = [13, 14, 14, 15, 14, 22];
+const DURS = [13, 14, 14, 15, 14, 13, 13, 12];
+const LAST = DURS.length - 1, CARD_AT = 3.0; // 마지막 장면: 안내 카드가 뜨는 시점(0~10 기준)
 if (DURS.reduce((a, b) => a + b, 0) !== DUR) throw new Error('DURS 합계와 DUR이 다릅니다');
 function drawFrame0(c, time) {
   let si = 0, acc = 0; while (si < DURS.length - 1 && time >= acc + DURS[si]) { acc += DURS[si]; si++; }
@@ -423,13 +467,15 @@ function drawFrame0(c, time) {
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
   SCENES[si](c, t);
   // 장면 경계 페이드
-  const fadeIn = si > 0 ? 1 - seg(tl, 0, 0.35) : 0, fadeOut = seg(tl, DURS[si] - (si < 5 ? 0.35 : 1.0), DURS[si]);
+  const fadeIn = si > 0 ? 1 - seg(tl, 0, 0.35) : 0, fadeOut = seg(tl, DURS[si] - (si < LAST ? 0.35 : 1.0), DURS[si]);
   const f = Math.max(fadeIn, fadeOut);
   if (f > 0) { c.save(); c.globalAlpha = f; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.restore(); }
   // 진행 띠 (1~4단계)
-  { const sa = si === 0 ? seg(t, 3, 4.5) : si === 5 ? 1 - seg(t, 5.2, 6.2) : 1; drawStrip(c, si * 10 + t, sa); }
+  { const sa = si === 0 ? seg(t, 3, 4.5) : si === LAST ? 1 - seg(t, CARD_AT, CARD_AT + 1.0) : 1; drawStrip(c, si * 10 + t, sa); }
   // 병원 로고 (왼쪽 위, 안내 카드가 나오면 카드 안 로고로 대체)
-  { const la = si === 5 ? 1 - seg(t, 5.2, 6.2) : 1; if (la > 0) { c.save(); c.globalAlpha = la; const lh = 100, lw = LOGO.width * lh / LOGO.height; c.drawImage(LOGO, 28, 12, lw, lh); c.restore(); } }
+  { const la = si === LAST ? 1 - seg(t, CARD_AT, CARD_AT + 1.0) : 1; if (la > 0) { c.save(); c.globalAlpha = la; const lh = 100, lw = LOGO.width * lh / LOGO.height; c.drawImage(LOGO, 28, 12, lw, lh); c.restore(); } }
+  // 장면 소제목 (번호 + 핵심 한 줄)
+  for (const [a, b, num, txt] of HEADS[si]) { if (t >= a && t <= b) header(c, num, txt, Math.max(Math.min(seg(t, a, a + 0.4), 1 - seg(t, b - 0.3, b)), 0)); }
   // 자막
   for (const [a, b, txt] of CAPS[si]) {
     if (t >= a && t <= b) { const al = Math.min(seg(t, a, a + 0.3), 1 - seg(t, b - 0.3, b)); caption(c, txt, Math.max(al, 0)); }
