@@ -253,7 +253,7 @@ function towelI(c, x, y, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); rr
 function iceI(c, x, y, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); rr(c, -40, -24, 80, 48, 14, BLUE, '#e3f1ff', 5); [[-20, -4], [4, 6], [20, -8]].forEach(([a, b]) => rr(c, a - 8, b - 8, 16, 16, 3, BLUE, '#ffffff', 3)); line(c, [[-28, -14], [-18, -14]], BLUE, 3); c.restore(); }
 function thermoI(c, x, y, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); rr(c, -9, -44, 18, 70, 9, INK, '#ffffff', 5); circle(c, 0, 34, 14, INK, '#ffffff', 5); c.fillStyle = BLUE; c.fillRect(-4, 6, 8, 22); circle(c, 0, 34, 9, null, BLUE); line(c, [[-20, 6], [-12, 6]], INK, 3); line(c, [[-20, -10], [-12, -10]], INK, 3); c.restore(); }
 function heartI(c, x, y, s = 1, pulse = 0) { c.save(); c.translate(x, y); const k = s * (1 + 0.12 * Math.sin(pulse)); c.scale(k, k); c.fillStyle = RED; c.beginPath(); c.moveTo(0, 14); c.bezierCurveTo(-30, -6, -20, -28, 0, -13); c.bezierCurveTo(20, -28, 30, -6, 0, 14); c.fill(); c.restore(); }
-function pillows(c, x, yBase, n, w = 84) { for (let k = 0; k < n; k++) rr(c, x - w / 2, yBase - 18 * (k + 1), w, 18, 8, INK, '#ffffff', 4); }
+function pillows(c, x, yBase, n, w = 84, h = 18) { for (let k = 0; k < n; k++) rr(c, x - w / 2, yBase - h * (k + 1), w, h, 8, INK, '#ffffff', 4); }
 function bandage(c, x, y, ang = 0) { c.save(); c.translate(x, y); c.rotate(ang); rr(c, -16, -9, 32, 18, 4, INK, '#ffffff', 3); line(c, [[-8, -9], [-8, 9]], '#aaaaaa', 3); line(c, [[0, -9], [0, 9]], '#aaaaaa', 3); line(c, [[8, -9], [8, 9]], '#aaaaaa', 3); c.restore(); }
 
 // 누워 있는 스틱맨: handLift/footLift 0~1 (1 = 심장 높이선 위로 올림)
@@ -267,12 +267,12 @@ function lying(c, x, top, handLift, footLift, opts = {}) {
   line(c, [[x - 124, hy - 22], [x + 76, hy - 22]], INK, 5);
   const bodyY = hy - 22;
   // 팔
-  const shoulder = [x - 80, bodyY], hand = [x - 40, lerp(bodyY + 10, bodyY - 92, handLift)], elbow = [x - 66, lerp(bodyY + 6, bodyY - 48, handLift)];
-  if (handLift > 0.3) pillows(c, x - 52, bodyY - 6, 3, 70);
+  const shoulder = [x - 80, bodyY], hand = [x - 30, lerp(bodyY + 10, bodyY - 92, handLift)], elbow = [x - 50, lerp(bodyY + 6, bodyY - 40, handLift)];
+  if (handLift > 0.3) pillows(c, x - 21, bodyY - 6, 2, 70, 14); // 팔꿈치가 베개 위에 얹힘
   line(c, [shoulder, elbow, hand], INK, 5);
   // 다리
-  const hip = [x + 76, bodyY], knee = [x + 120, lerp(bodyY + 2, bodyY - 36, footLift)], foot = [x + 176, lerp(bodyY + 14, bodyY - 78, footLift)];
-  if (footLift > 0.3) pillows(c, x + 136, bodyY + 12, 4, 80);
+  const hip = [x + 76, bodyY], knee = [x + 120, lerp(bodyY + 2, bodyY - 30, footLift)], foot = [x + 176, lerp(bodyY + 14, bodyY - 52, footLift)];
+  if (footLift > 0.3) pillows(c, x + 181, bodyY + 12, 3, 70); // 종아리·발목이 베개 위에 얹힘
   line(c, [hip, knee, foot], INK, 5);
   // 심장 + 높이선
   heartI(c, x - 40, bodyY, 0.7, opts.t || 0);
