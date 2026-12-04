@@ -5,7 +5,7 @@ import { createCanvas, GlobalFonts, loadImage } from '../../skills/directing-sti
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
-const W = 1280, H = 720, FPS = 24, DUR = 60;
+const W = 1280, H = 720, FPS = 24, DUR = 92;
 const OW = 1920, OH = 1080; // 출력 해상도(1080p): 그림은 1280x720 좌표로 그리고 1.5배 확대 렌더링
 const LOGO = await loadImage(fs.readFileSync(new URL('../assets/bone-logo.jpg', import.meta.url)));
 const FONT = process.env.KR_FONT || '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc';
@@ -414,16 +414,20 @@ const CAPS = [
 
 const SCENES = [S1, S2, S3, S4, S5, S6];
 
+// 장면별 실제 길이(초). 장면 안의 동작·자막은 0~10 기준 시간으로 설계했고, 길이에 맞춰 천천히 늘려 재생한다.
+const DURS = [13, 14, 14, 15, 14, 22];
+if (DURS.reduce((a, b) => a + b, 0) !== DUR) throw new Error('DURS 합계와 DUR이 다릅니다');
 function drawFrame0(c, time) {
-  const si = Math.min(5, Math.floor(time / 10)), t = time - si * 10;
+  let si = 0, acc = 0; while (si < DURS.length - 1 && time >= acc + DURS[si]) { acc += DURS[si]; si++; }
+  const tl = time - acc, t = tl * 10 / DURS[si];
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
   SCENES[si](c, t);
   // 장면 경계 페이드
-  const fadeIn = si > 0 ? 1 - seg(t, 0, 0.35) : 0, fadeOut = si < 5 ? seg(t, 9.65, 10) : 0;
+  const fadeIn = si > 0 ? 1 - seg(tl, 0, 0.35) : 0, fadeOut = seg(tl, DURS[si] - (si < 5 ? 0.35 : 1.0), DURS[si]);
   const f = Math.max(fadeIn, fadeOut);
   if (f > 0) { c.save(); c.globalAlpha = f; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.restore(); }
   // 진행 띠 (1~4단계)
-  { const sa = si === 0 ? seg(t, 3, 4.5) : si === 5 ? 1 - seg(t, 5.2, 6.2) : 1; drawStrip(c, time, sa); }
+  { const sa = si === 0 ? seg(t, 3, 4.5) : si === 5 ? 1 - seg(t, 5.2, 6.2) : 1; drawStrip(c, si * 10 + t, sa); }
   // 병원 로고 (왼쪽 위, 안내 카드가 나오면 카드 안 로고로 대체)
   { const la = si === 5 ? 1 - seg(t, 5.2, 6.2) : 1; if (la > 0) { c.save(); c.globalAlpha = la; const lh = 100, lw = LOGO.width * lh / LOGO.height; c.drawImage(LOGO, 28, 12, lw, lh); c.restore(); } }
   // 자막
