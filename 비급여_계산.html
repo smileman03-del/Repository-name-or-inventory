@@ -163,6 +163,8 @@ input, textarea { cursor: text; user-select: auto; }
   function gs(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
   function ss(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
   function collect(){
+    /* 화면의 환자가 있으면 그 환자 정보만 사용 (이전 환자와 섞임 방지) */
+    try{if(S&&(S.patientName||S.patient))return {ptName:S.patientName||'',chartNo:S.patient||'',surgName:S.surgName||'',diagnosis:S.diagnosis||'',dob:S.dob||'',surgDate:S.surgDate||''};}catch(e){}
     var s=gs();
     function tryGet(arr){for(var i=0;i<arr.length;i++){var el=document.getElementById(arr[i]);if(el&&el.value&&el.value.trim())return el.value.trim();}return '';}
     var n=tryGet(['ptName','p_name']),c=tryGet(['p_no','chartNo']),sn=tryGet(['surgName','s_name']),d=tryGet(['diagnosis','s_diagnosis']);
@@ -203,7 +205,7 @@ input, textarea { cursor: text; user-select: auto; }
     }
     el.innerHTML=html;
     var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
-    var s=gs();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');
+    var s=collect();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');
   }
   function applyBodyPadding(){
     document.documentElement.style.setProperty('--cnav-h','36px');
