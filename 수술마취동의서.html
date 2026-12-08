@@ -2343,5 +2343,14 @@ sbSelectRegion('full', false);
   window.__consent = { state: state };
 })();
 </script>
+  <script>
+    /* 동의 문구의 환자명을 환자 정보의 환자명과 항상 일치시킴 */
+    (function(){
+      var main=document.getElementById('ptName'), inline=document.getElementById('ptInline');
+      if(!main||!inline) return;
+      inline.addEventListener('input',function(){ main.value=inline.value; });
+      setInterval(function(){ if(inline.value!==main.value) inline.value=main.value; },200);
+    })();
+  </script>
 </body>
 </html>
