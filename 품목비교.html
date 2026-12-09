@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>품목 비교 · 천안본정형외과</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#F3F5F8;--acc:#2f6fb0;--navy:#1a3a5c;--ink:#1F2430;--mut:#5B6470;--line:#E3E7ED;--ok:#1e6b40;--warn:#B5482E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 80px}
+h1{font-size:22px;margin:6px 0 4px;color:var(--navy)}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(20,40,70,.08);padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--navy);color:#fff;font-size:12px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:1.5px solid #cdd5df;background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#f3f6fa}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.p:hover{background:#2a62a0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.file{display:block;width:100%;padding:12px;border:2px dashed #b9c7d6;border-radius:10px;background:#fafcff;font:inherit}
+.note{font-size:13px;color:var(--mut)}
+.note b{color:var(--ink)}
+.bad{color:var(--warn);font-weight:600}
+.good{color:var(--ok);font-weight:600}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.map label{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+select,input[type=search]{width:100%;border:1.5px solid #cdd5df;border-radius:8px;padding:7px 9px;font:inherit;font-size:14px;background:#fafbfc}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px;margin-top:10px}
+.it{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--ink)}
+.it:hover{border-color:#9db8d6}
+.it.on{border-color:var(--acc);background:#e8f0f8;box-shadow:0 0 0 2px rgba(47,111,176,.15)}
+.it .nm{font-weight:700;font-size:14.5px;word-break:break-all}
+.it .meta{font-size:12.5px;color:var(--mut);margin-top:2px}
+.tags{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:700;border-radius:5px;padding:1px 6px;background:#eef1f5;color:#4a5461}
+.tag.bg{background:#e8f0f8;color:var(--acc)}.tag.sr{background:#e4f1e7;color:var(--ok)}.tag.an{background:#fbeedd;color:#9a5b12}
+.sel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fcfdfe}
+.sel .h{font-weight:700;margin-bottom:6px;word-break:break-all}
+.sel .opts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px}
+.sel .opts label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.sel .opts select{width:auto;min-width:150px}
+textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.55;background:#fafbfc}
+.msg{margin-top:10px;padding:10px 12px;border-radius:9px;background:#f0f7ff;border-left:3px solid var(--acc);font-size:13.5px;white-space:pre-line}
+.msg.err{background:#fdecee;border-left-color:#E83344}
+.hide{display:none}
+@media print{#cnav{display:none!important}}
+</style>
+</head>
+<body>
+<!-- ===== CHEONAN APP NAV ===== -->
+<style>
+#cnav{position:fixed;top:0;left:0;right:0;z-index:9999;background:#1a3a5c;color:#fff;height:36px;display:flex;align-items:center;padding:0 10px;gap:5px;font-family:'Apple SD Gothic Neo','맑은 고딕',sans-serif;font-size:11px;box-shadow:0 2px 8px rgba(0,0,0,.4);box-sizing:border-box}
+#cnav .cn-brand{font-weight:700;color:#7ec8f8;font-size:11.5px;white-space:nowrap;margin-right:4px;flex-shrink:0}
+#cnav .cn-steps{display:flex;align-items:center;gap:1px;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}
+#cnav .cn-steps::-webkit-scrollbar{display:none}
+#cnav .cn-sep{color:rgba(255,255,255,.35);padding:0 1px;flex-shrink:0}
+#cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.72);font-size:11px;white-space:nowrap;flex-shrink:0;border:0;background:0}
+#cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
+#cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
+#cnav .cn-pt{font-size:11px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;padding-left:8px;border-left:1px solid rgba(255,255,255,.25);flex-shrink:0}
+@media print{#cnav{display:none!important}body{padding-top:0!important}#bar{top:0!important}}
+</style>
+<div id="cnav">
+  <span class="cn-brand">🏥 천안본정형외과</span>
+  <div class="cn-steps" id="cnavSteps"></div>
+  <div class="cn-pt" id="cnavPt"></div>
+</div>
+<script>
+(function(){
+  var APPS=[
+    {n:'수술마취동의서',e:'📝',u:'수술마취동의서.html'},
+    {n:'비급여 계산',e:'💊',u:'비급여_계산.html'},
+    {n:'수술계획표',e:'📋',u:'surgery-plan.html'},
+    {n:'수술기록지',e:'🏥',u:'surgery-record.html'},
+    {n:'마취기록지',e:'💉',u:'anesthesia-record.html'},
+    {n:'처치실 보조기',e:'🩹',u:'index.html'},
+    {n:'재고파악',e:'📦',u:'천안본_재고관리.html'},
+    {n:'품목비교',e:'🔄',u:'품목비교.html'}
+  ];
+  var CUR=7;
+  var KEY='cheonan_nav_state';
+  function gs(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
+  function ss(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+  function collect(){
+    /* 화면의 환자가 있으면 그 환자 정보만 사용 (이전 환자와 섞임 방지) */
+    try{if(S&&(S.patientName||S.patient))return {ptName:S.patientName||'',chartNo:S.patient||'',surgName:S.surgName||'',diagnosis:S.diagnosis||'',dob:S.dob||'',surgDate:S.surgDate||''};}catch(e){}
+    var s=gs();
+    function tryGet(arr){for(var i=0;i<arr.length;i++){var el=document.getElementById(arr[i]);if(el&&el.value&&el.value.trim())return el.value.trim();}return '';}
+    var n=tryGet(['ptName','p_name']),c=tryGet(['p_no','chartNo']),sn=tryGet(['surgName','s_name']),d=tryGet(['diagnosis','s_diagnosis']);
+    if(n)s.ptName=n;if(c)s.chartNo=c;if(sn)s.surgName=sn;if(d)s.diagnosis=d;
+    try{var bp=JSON.parse(localStorage.getItem('bg_pending_plan')||'{}');if(bp.name&&!s.ptName)s.ptName=bp.name;if(bp.chartNo&&!s.chartNo)s.chartNo=bp.chartNo;if(bp.setName&&!s.surgName)s.surgName=bp.setName;if(bp.diagnosis&&!s.diagnosis)s.diagnosis=bp.diagnosis;}catch(e){}
+    try{var bc=JSON.parse(localStorage.getItem('bg_pending_claim')||'{}');if(bc.patientName&&!s.ptName)s.ptName=bc.patientName;if(bc.patient&&!s.chartNo)s.chartNo=bc.patient;if(bc.surgName&&!s.surgName)s.surgName=bc.surgName;if(bc.diagnosis&&!s.diagnosis)s.diagnosis=bc.diagnosis;if(bc.dob&&!s.dob)s.dob=bc.dob;}catch(e){}
+    /* S 에 dob 반영 (비급여 앱 자체 상태) */
+    try{if(!s.dob&&S&&S.dob)s.dob=S.dob;}catch(e){}
+    return s;
+  }
+  function goTo(idx){
+    var s=collect();ss(s);
+    if(idx===CUR)return;
+    if(idx===4){
+      var p=new URLSearchParams();
+      if(s.chartNo)p.set('p_no',s.chartNo);if(s.ptName)p.set('p_name',s.ptName);
+      if(s.surgName)p.set('s_name',s.surgName);if(s.diagnosis)p.set('s_diagnosis',s.diagnosis);
+      if(s.surgDate)p.set('s_date',s.surgDate);
+      window.location.href=APPS[4].u+(p.toString()?'?'+p.toString():'');return;
+    }
+    if(idx===2&&(s.ptName||s.chartNo)){
+      try{localStorage.setItem('bg_pending_plan',JSON.stringify({name:s.ptName||'',chartNo:s.chartNo||'',setName:s.surgName||'',diagnosis:s.diagnosis||''}));}catch(e){}
+    }
+    if((idx===3||idx===0)&&(s.ptName||s.chartNo)){
+      try{localStorage.setItem('bg_pending_claim',JSON.stringify({patientName:s.ptName||'',patient:s.chartNo||'',surgName:s.surgName||'',diagnosis:s.diagnosis||'',dob:s.dob||''}));}catch(e){}
+    }
+    window.location.href=APPS[idx].u;
+  }
+  window.__cnavGo=goTo;
+  function renderNav(){
+    var el=document.getElementById('cnavSteps');var ptEl=document.getElementById('cnavPt');
+    if(!el)return;
+    var html='';
+    for(var i=0;i<APPS.length;i++){
+      if(i>0)html+='<span class="cn-sep">›</span>';
+      var cls='cn-step'+(i===CUR?' active':'');
+      html+='<span class="'+cls+'"'+(i===CUR?'':' onclick="__cnavGo('+i+')"')+'>'+APPS[i].e+' '+APPS[i].n+'</span>';
+    }
+    el.innerHTML=html;
+    var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
+    var s=collect();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');
+  }
+  function applyBodyPadding(){
+    document.documentElement.style.setProperty('--cnav-h','36px');
+    var b=document.body;if(b){var cur=parseInt(getComputedStyle(b).paddingTop)||0;if(cur<36)b.style.paddingTop='36px';}
+    var bar=document.getElementById('bar');if(bar){var cs=getComputedStyle(bar);if(cs.position==='sticky')bar.style.top='36px';}
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){renderNav();applyBodyPadding();});}
+  else{renderNav();applyBodyPadding();}
+  setInterval(function(){var ptEl=document.getElementById('cnavPt');if(!ptEl)return;var s=collect();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');},3000);
+})();
+</script>
+<!-- ===== CHEONAN APP NAV END ===== -->
+<div class="wrap">
+  <h1>🔄 품목 비교</h1>
+  <p class="sub">새 엑셀 파일을 올리면 이전 파일과 비교해서 <b>추가된 품목</b>을 보여줍니다. 품목을 눌러 고르면 보낼 앱(비급여 계산 · 수술기록지 · 마취기록지)을 추천하고, 안내서(마크다운)를 만들어 한 번에 반영합니다.</p>
+
+  <div class="card">
+    <h2><span class="step">1</span>엑셀 파일 올리기</h2>
+    <input class="file" id="fNew" type="file" accept=".xlsx,.xls,.csv">
+    <div class="note" id="newInfo" style="margin-top:8px">새 파일을 선택해 주세요. (xlsx · xls · csv)</div>
+    <div id="mapBox" class="hide">
+      <div class="map" id="map"></div>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="note" id="baseInfo"></div>
+    <div class="row" style="margin-top:8px">
+      <label class="btn" style="cursor:pointer">이전 파일 직접 올리기<input id="fOld" type="file" accept=".xlsx,.xls,.csv" style="display:none"></label>
+      <button class="btn" id="btnUseBg" type="button">현재 비급여 앱 단가표를 기준으로</button>
+      <button class="btn" id="btnNoBase" type="button">기준 없이 전부 보기</button>
+    </div>
+  </div>
+
+  <div class="card hide" id="cardAdded">
+    <h2><span class="step">2</span>추가된 품목 <span class="note" id="addedCount"></span></h2>
+    <div class="row">
+      <input type="search" id="q" placeholder="품목명·코드 검색" style="max-width:260px">
+      <button class="btn" id="btnAll" type="button">보이는 품목 모두 선택</button>
+      <button class="btn" id="btnNone" type="button">선택 해제</button>
+    </div>
+    <div class="note" id="cmpInfo" style="margin-top:8px"></div>
+    <div class="grid" id="grid"></div>
+    <div class="row" style="margin-top:10px"><button class="btn hide" id="btnMore" type="button">더 보기</button></div>
+  </div>
+
+  <div class="card hide" id="cardSel">
+    <h2><span class="step">3</span>보낼 곳 확인 · 안내서 <span class="note" id="selCount"></span></h2>
+    <div id="selList"></div>
+    <div style="margin-top:14px">
+      <div class="note" style="margin-bottom:6px"><b>안내서(마크다운)</b> — 품목별로 어느 앱의 어디로 가는지 정리됩니다.</div>
+      <textarea class="md" id="md" readonly></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="btnCopy" type="button">📋 복사</button>
+        <button class="btn" id="btnDown" type="button">⬇ .md 파일 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card hide" id="cardGo">
+    <h2><span class="step">4</span>반영하기</h2>
+    <div class="note">선택한 품목을 한 번에 올립니다. 수술기록지·마취기록지는 해당 앱을 열 때 자동으로 목록에 추가되고, 비급여 계산은 관리자 PIN 확인 후 단가표에 바로 저장됩니다.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn p" id="btnGo" type="button">✅ 선택한 품목 반영</button>
+      <button class="btn" id="btnSaveBase" type="button">이 파일을 다음 비교의 기준으로 저장</button>
+    </div>
+    <div class="msg hide" id="result"></div>
+    <div class="row hide" id="links" style="margin-top:10px">
+      <a class="btn" href="비급여_계산.html">💊 비급여 계산 열기</a>
+      <a class="btn" href="surgery-record.html">🏥 수술기록지 열기</a>
+      <a class="btn" href="anesthesia-record.html">💉 마취기록지 열기</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var LS_BASE='pm_baseline_v1', INBOX='item_inbox_v1';
+var SCRIPT_URL='https://script.google.com/macros/s/AKfycbwckGyr7yebJHe5QOWsFYgHQ6E8oab4wv5oeU7ppaoOo_v3IyyrxYSeADb0JRdE2c04/exec';
+var FIELDS=[['c','관리코드'],['n','품목명'],['p','단가'],['s','구분'],['g','분류'],['e','규격']];
+var KW={
+  c:['관리코드','항목코드','표준코드','수가코드','분류코드','코드','code'],
+  n:['항목명','품목명','품명','제품명','명칭','한글명','수가명','이름','name','항목'],
+  p:['단가','금액','가격','상한금액','비급여금액','공시금액','고시금액','비용','price'],
+  s:['구분','종류','유형'],
+  g:['대분류','분류','그룹','카테고리'],
+  e:['규격','영문명','영문']
+};
+var ANES_RE=/propofol|프로포폴|midazolam|미다졸람|ketamine|케타민|fentanyl|펜타닐|pethidine|페티딘|ephedrine|에페드린|bupivacaine|부피바카인|lidocaine|리도카인|mepivacaine|메피바카인|ropivacaine|로피바카인|rocuronium|로쿠로늄|sugammadex|수가마덱스|atropine|아트로핀|flumazenil|플루마제닐|phenylephrine|페닐에프린|ondansetron|오단세트론|마취/i;
+var DRUG_RE=/(주$|주사|\binj\b|\bamp\b|mg\b|\bml\b|정$|캡슐|연고|크림|cream|ointment|\bgel\b|액$|시럽)/i;
+var ACT_RE=/(술|검사|촬영|판독|시술|수술료|처치료|시행료)$/;
+var ANES_MAT_RE=/spinal|epidural|척추마취|경막외|마취용|laryngeal|\blma\b|intubat|기관삽관|angio\s*cath/i;
+var SR_CATS=['수술실-소모품','수술실-의약품','마취과-소모품'];
+var AN_GROUPS=['마취 상용약','수술기록지 약품'];
+var SECTIONS=['치료재료대','약제','행위료'];
+
+var st={newFile:null,newRows:null,sheet:'',map:{},newItems:[],oldItems:null,oldName:'',baseSrc:'',noBase:false,
+  added:[],same:0,removed:0,sel:{},cfg:{},limit:150};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function norm(s){return String(s==null?'':s).toLowerCase().replace(/\s+/g,'')}
+function won(n){return '₩'+Math.round(n||0).toLocaleString('ko-KR')}
+function keyOf(it){return it.c?'c:'+norm(it.c):'n:'+norm(it.n)}
+
+/* ---------- 엑셀 읽기 ---------- */
+function readWorkbook(file){
+  return new Promise(function(res,rej){
+    if(typeof XLSX==='undefined'){rej(new Error('엑셀 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));return}
+    var fr=new FileReader();
+    fr.onerror=function(){rej(new Error('파일을 읽을 수 없습니다.'))};
+    fr.onload=function(){
+      try{
+        var wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});
+        var sheets={};
+        wb.SheetNames.forEach(function(n){sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true})});
+        res({name:file.name,names:wb.SheetNames,sheets:sheets});
+      }catch(e){rej(e)}
+    };
+    fr.readAsArrayBuffer(file);
+  });
+}
+function cellText(v){return String(v==null?'':v).trim()}
+function findHeaderRow(rows){
+  var all=[].concat(KW.c,KW.n,KW.p);
+  for(var i=0;i<Math.min(rows.length,25);i++){
+    var hit=0;
+    (rows[i]||[]).forEach(function(c){var t=norm(c);if(t&&all.some(function(k){return t===norm(k)||t.indexOf(norm(k))>=0}))hit++});
+    if(hit>=2)return i;
+  }
+  return 0;
+}
+function guessMap(header){
+  var used={},map={};
+  FIELDS.forEach(function(f){
+    var k=f[0],best=-1,bs=0;
+    header.forEach(function(h,ci){
+      if(used[ci])return;
+      var t=norm(h);if(!t)return;
+      var sc=0;
+      KW[k].forEach(function(kw){var x=norm(kw);if(t===x)sc=Math.max(sc,3);else if(t.indexOf(x)>=0)sc=Math.max(sc,1)});
+      if(sc>bs){bs=sc;best=ci}
+    });
+    map[k]=best;if(best>=0)used[best]=true;
+  });
+  return map;
+}
+function extract(rows,hdrRow,map){
+  var out=[];
+  for(var i=hdrRow+1;i<rows.length;i++){
+    var r=rows[i]||[];
+    var get=function(k){return map[k]>=0?cellText(r[map[k]]):''};
+    var n=get('n'),c=get('c');
+    if(!n&&!c)continue;
+    if(!n)n=c;
+    var pv=map.p>=0?r[map.p]:'';
+    var p=typeof pv==='number'?pv:(Number(String(pv).replace(/[^\d.]/g,''))||0);
+    out.push({c:c,n:n,p:p,s:get('s'),g:get('g'),e:get('e')});
+  }
+  return out;
+}
+function dedupe(items){
+  var seen={},out=[];
+  items.forEach(function(it){var k=keyOf(it);if(seen[k])return;seen[k]=1;out.push(it)});
+  return out;
+}
+
+/* ---------- 새 파일 처리 ---------- */
+function loadNew(file){
+  $('newInfo').textContent='읽는 중...';
+  readWorkbook(file).then(function(wb){
+    st.newFile=wb;
+    var best=wb.names[0],bestN=-1;
+    wb.names.forEach(function(n){var c=(wb.sheets[n]||[]).length;if(c>bestN){bestN=c;best=n}});
+    st.sheet=best;
+    remap(true);
+  }).catch(function(e){$('newInfo').innerHTML='<span class="bad">'+esc(e.message||e)+'</span>'});
+}
+function remap(auto){
+  var wb=st.newFile;if(!wb)return;
+  var rows=wb.sheets[st.sheet]||[];
+  var hr=findHeaderRow(rows);
+  var header=(rows[hr]||[]).map(cellText);
+  if(auto)st.map=guessMap(header);
+  st.hdrRow=hr;st.header=header;st.newRows=rows;
+  renderMap();
+  reparse();
+}
+function reparse(){
+  var rows=st.newRows||[];
+  var items=dedupe(extract(rows,st.hdrRow,st.map));
+  st.newItems=items;
+  var warn='';
+  if(st.map.n<0&&st.map.c<0)warn=' <span class="bad">품목명 또는 코드 열을 골라 주세요.</span>';
+  $('newInfo').innerHTML='<b>'+esc(st.newFile.name)+'</b> · 시트 "'+esc(st.sheet)+'" · 품목 <b>'+items.length+'</b>개 읽음'+warn;
+  compute();
+}
+function renderMap(){
+  var wb=st.newFile,h='';
+  if(wb.names.length>1){
+    h+='<div><label>시트</label><select data-m="sheet">'+wb.names.map(function(n){return'<option'+(n===st.sheet?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></div>';
+  }
+  FIELDS.forEach(function(f){
+    var k=f[0];
+    h+='<div><label>'+f[1]+' 열</label><select data-m="'+k+'"><option value="-1">(없음)</option>'+
+      st.header.map(function(t,ci){return'<option value="'+ci+'"'+(st.map[k]===ci?' selected':'')+'>'+esc(t||('열 '+(ci+1)))+'</option>'}).join('')+'</select></div>';
+  });
+  $('map').innerHTML=h;$('mapBox').classList.remove('hide');
+}
+
+/* ---------- 기준(이전) 파일 ---------- */
+function loadStoredBase(){
+  try{var b=JSON.parse(localStorage.getItem(LS_BASE)||'null');if(b&&b.items&&b.items.length)return b}catch(e){}
+  return null;
+}
+function loadBgCat(){
+  try{var c=JSON.parse(localStorage.getItem('bg_cat')||'null');if(c&&c.length)return c}catch(e){}
+  return null;
+}
+function pickBase(){
+  if(st.noBase)return;
+  if(st.oldItems&&st.baseSrc==='file')return;
+  if(st.baseSrc==='bg'){return}
+  var b=loadStoredBase();
+  if(b){st.oldItems=b.items;st.oldName=b.name+' ('+String(b.at||'').slice(0,10)+')';st.baseSrc='stored';return}
+  st.oldItems=null;st.baseSrc='';
+}
+function renderBaseInfo(){
+  var t;
+  if(st.oldItems){
+    var lab={file:'직접 올린 이전 파일',stored:'지난번에 기준으로 저장한 파일',bg:'현재 비급여 앱 단가표'}[st.baseSrc];
+    t='기준(이전): <b>'+esc(lab)+'</b> · '+esc(st.oldName)+' · <b>'+st.oldItems.length+'</b>개';
+  }else if(st.noBase){
+    t='<span class="bad">기준 없이 비교합니다 — 새 파일의 모든 품목이 "추가"로 표시됩니다.</span>';
+  }else{
+    t='<span class="bad">기준(이전) 파일이 아직 없습니다.</span> 이전 파일을 올리거나, 아래 버튼으로 현재 비급여 앱 단가표를 기준으로 쓸 수 있습니다.';
+  }
+  $('baseInfo').innerHTML=t;
+  $('btnUseBg').disabled=!loadBgCat();
+  $('btnUseBg').title=loadBgCat()?'':'이 기기에 저장된 비급여 단가표가 없습니다. 비급여 계산 앱을 한 번 열어 주세요.';
+}
+
+/* ---------- 비교 ---------- */
+function compute(){
+  pickBase();renderBaseInfo();
+  var hasBase=!!st.oldItems||st.noBase;
+  if(!st.newItems.length||!hasBase){
+    st.added=[];$('cardAdded').classList.add('hide');$('cardSel').classList.add('hide');$('cardGo').classList.add('hide');return;
+  }
+  var old=st.oldItems||[],keys={},names={};
+  old.forEach(function(it){keys[keys_(it)]=1;names[norm(it.n)]=1});
+  function keys_(it){return keyOf(it)}
+  var added=[],same=0;
+  st.newItems.forEach(function(it){
+    var isOld=keys[keyOf(it)]||(!it.c&&names[norm(it.n)]);
+    if(isOld)same++;else added.push(it);
+  });
+  var newKeys={};st.newItems.forEach(function(it){newKeys[keyOf(it)]=1});
+  var removed=old.filter(function(it){return !newKeys[keyOf(it)]}).length;
+  st.added=added;st.same=same;st.removed=removed;st.sel={};st.limit=150;
+  added.forEach(function(it,i){st.cfg[i]=defaultCfg(it)});
+  $('cardAdded').classList.remove('hide');
+  $('cmpInfo').innerHTML='기존과 같음 <b>'+same+'</b>개 · 이전에만 있음(삭제됨) <b>'+removed+'</b>개 · <span class="good">추가 <b>'+added.length+'</b>개</span>';
+  $('addedCount').textContent='('+added.length+'개) — 눌러서 선택하세요';
+  renderGrid();renderSel();
+}
+function inferSection(it){
+  var s=it.s||'';
+  if(/약/.test(s))return'약제';
+  if(/행위|수술료|처치|시술/.test(s))return'행위료';
+  if(/재료/.test(s))return'치료재료대';
+  if(DRUG_RE.test(it.n))return'약제';
+  if(ACT_RE.test(it.n))return'행위료';
+  return'치료재료대';
+}
+function defaultCfg(it){
+  var sec=inferSection(it),an=sec==='약제'&&ANES_RE.test(it.n);
+  return{
+    s:sec,
+    bg:true,
+    sr:sec!=='행위료',
+    an:an,
+    srCat:sec==='약제'?'수술실-의약품':(ANES_MAT_RE.test(it.n)?'마취과-소모품':'수술실-소모품'),
+    anGroup:ANES_RE.test(it.n)?AN_GROUPS[0]:AN_GROUPS[1]
+  };
+}
+
+/* ---------- 화면 ---------- */
+function visibleIdx(){
+  var q=norm($('q').value),out=[];
+  st.added.forEach(function(it,i){if(!q||norm(it.n).indexOf(q)>=0||norm(it.c).indexOf(q)>=0)out.push(i)});
+  return out;
+}
+function tagsFor(c){
+  var t='';
+  if(c.bg)t+='<span class="tag bg">비급여</span>';
+  if(c.sr)t+='<span class="tag sr">수술기록지</span>';
+  if(c.an)t+='<span class="tag an">마취기록지</span>';
+  return t;
+}
+function renderGrid(){
+  var idx=visibleIdx(),show=idx.slice(0,st.limit),h='';
+  show.forEach(function(i){
+    var it=st.added[i],c=st.cfg[i];
+    h+='<button type="button" class="it'+(st.sel[i]?' on':'')+'" data-i="'+i+'"><div class="nm">'+esc(it.n)+'</div>'+
+      '<div class="meta">'+esc(it.c||'코드 없음')+(it.p?' · '+won(it.p):'')+' · '+esc(c.s)+'</div><div class="tags">'+tagsFor(c)+'</div></button>';
+  });
+  $('grid').innerHTML=h||'<div class="note">표시할 품목이 없습니다.</div>';
+  $('btnMore').classList.toggle('hide',idx.length<=st.limit);
+  $('btnMore').textContent='더 보기 ('+(idx.length-st.limit)+'개 남음)';
+}
+function selIdx(){return Object.keys(st.sel).filter(function(k){return st.sel[k]}).map(Number).sort(function(a,b){return a-b})}
+function opt(list,val){return list.map(function(x){return'<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function renderSel(){
+  var ids=selIdx();
+  $('selCount').textContent=ids.length?'('+ids.length+'개 선택)':'';
+  $('cardSel').classList.toggle('hide',!ids.length);
+  $('cardGo').classList.toggle('hide',!ids.length);
+  var h='';
+  ids.forEach(function(i){
+    var it=st.added[i],c=st.cfg[i];
+    h+='<div class="sel" data-i="'+i+'"><div class="h">'+esc(it.n)+' <span class="note">'+esc(it.c||'⚠ 코드 없음')+(it.p?' · '+won(it.p):' · ⚠ 단가 없음')+'</span></div><div class="opts">'+
+      '<label>구분 <select data-f="s">'+opt(SECTIONS,c.s)+'</select></label>'+
+      '<label><input type="checkbox" data-f="bg"'+(c.bg?' checked':'')+'> 💊 비급여 계산</label>'+
+      '<label><input type="checkbox" data-f="sr"'+(c.sr?' checked':'')+'> 🏥 수술기록지</label>'+
+      (c.sr?'<label>분류 <select data-f="srCat">'+opt(SR_CATS,c.srCat)+'</select></label>':'')+
+      '<label><input type="checkbox" data-f="an"'+(c.an?' checked':'')+'> 💉 마취기록지</label>'+
+      (c.an?'<label>묶음 <select data-f="anGroup">'+opt(AN_GROUPS,c.anGroup)+'</select></label>':'')+
+      '</div></div>';
+  });
+  $('selList').innerHTML=h;
+  $('md').value=ids.length?genMarkdown():'';
+}
+
+/* ---------- 마크다운 ---------- */
+function mdCell(s){return String(s==null?'':s).replace(/\|/g,'\\|').replace(/\n/g,' ')}
+function genMarkdown(){
+  var ids=selIdx(),today=new Date().toISOString().slice(0,10);
+  var bg=[],sr=[],an=[];
+  ids.forEach(function(i){var it=st.added[i],c=st.cfg[i];if(c.bg)bg.push([it,c]);if(c.sr)sr.push([it,c]);if(c.an)an.push([it,c])});
+  var L=[];
+  L.push('# 품목 반영 안내서 ('+today+')','');
+  L.push('- 새 파일: '+(st.newFile?st.newFile.name:'-'));
+  L.push('- 기준(이전): '+(st.oldItems?st.oldName:'없음'));
+  L.push('- 선택한 품목: '+ids.length+'개 (비급여 계산 '+bg.length+' · 수술기록지 '+sr.length+' · 마취기록지 '+an.length+')','');
+  L.push('## 한눈에 보기','');
+  L.push('| 품목 | 코드 | 구분 | 단가 | 비급여 계산 | 수술기록지 | 마취기록지 |');
+  L.push('|---|---|---|---|---|---|---|');
+  ids.forEach(function(i){
+    var it=st.added[i],c=st.cfg[i];
+    L.push('| '+mdCell(it.n)+' | '+mdCell(it.c||'⚠ 없음')+' | '+c.s+' | '+(it.p?won(it.p):'⚠ 없음')+' | '+(c.bg?'✅':'—')+' | '+(c.sr?'✅ '+c.srCat:'—')+' | '+(c.an?'✅ '+c.anGroup:'—')+' |');
+  });
+  L.push('');
+  if(bg.length){
+    L.push('## 💊 비급여 계산 ('+bg.length+'개)','');
+    L.push('- 들어가는 곳: 관리자(PIN) → 품목 추가 → 단가표 · 구분/관리코드/항목명/단가 입력과 같은 항목');
+    bg.forEach(function(x){var it=x[0],c=x[1];L.push('- `'+(it.c||'코드 없음')+'` '+it.n+' · '+c.s+' · '+(it.p?won(it.p):'단가 없음')+(it.c?'':' → ⚠ 관리코드가 없어 자동 반영에서 제외됩니다')+(it.p?'':' → ⚠ 단가 확인'))});
+    L.push('');
+  }
+  if(sr.length){
+    L.push('## 🏥 수술기록지 ('+sr.length+'개)','');
+    L.push('- 들어가는 곳: 재료 목록(03 재료) → 선택한 분류');
+    sr.forEach(function(x){var it=x[0],c=x[1];L.push('- ['+c.srCat+'] '+it.n+(it.e?' · 규격 '+it.e:''))});
+    L.push('');
+  }
+  if(an.length){
+    L.push('## 💉 마취기록지 ('+an.length+'개)','');
+    L.push('- 들어가는 곳: 약 목록 편집 → 선택한 묶음 (한 줄에 `품목명 | 용량1, 용량2` 형식)');
+    L.push('- 용량은 자동으로 채워지지 않습니다. 반영 후 약 목록 편집에서 용량을 추가해 주세요.');
+    an.forEach(function(x){var it=x[0],c=x[1];L.push('- # '+c.anGroup+' → `'+String(it.n).replace(/\|/g,'/')+'`')});
+    L.push('');
+  }
+  return L.join('\n');
+}
+
+/* ---------- 반영 ---------- */
+function api(action,payload){
+  var u=SCRIPT_URL+'?action='+action;
+  if(payload)u+='&payload='+encodeURIComponent(JSON.stringify(payload));
+  return fetch(u).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'오류');return j.data});
+}
+function readInbox(){try{var a=JSON.parse(localStorage.getItem(INBOX)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function showResult(text,err){var r=$('result');r.className='msg'+(err?' err':'');r.textContent=text;$('links').classList.remove('hide')}
+async function applyAll(){
+  var ids=selIdx();if(!ids.length)return;
+  var bg=[],sr=[],an=[],skipped=[];
+  ids.forEach(function(i){
+    var it=st.added[i],c=st.cfg[i];
+    if(c.bg){if(it.c)bg.push([it,c]);else skipped.push(it.n+' (관리코드 없음)')}
+    if(c.sr)sr.push([it,c]);
+    if(c.an)an.push([it,c]);
+  });
+  if(!bg.length&&!sr.length&&!an.length){showResult('보낼 곳이 선택된 품목이 없습니다.',true);return}
+  if(!confirm('선택한 '+ids.length+'개 품목을 반영합니다.\n\n💊 비급여 계산: '+bg.length+'개 (PIN 확인)\n🏥 수술기록지: '+sr.length+'개\n💉 마취기록지: '+an.length+'개\n\n진행할까요?'))return;
+  $('btnGo').disabled=true;
+  var lines=[];
+  try{
+    var inbox=readInbox(),exist={};
+    inbox.forEach(function(x){exist[x.dest+'|'+norm(x.name)+'|'+norm(x.spec)]=1});
+    var q=0;
+    sr.forEach(function(x){var it=x[0],c=x[1],k='surgery|'+norm(it.n)+'|'+norm(it.e);if(exist[k])return;exist[k]=1;inbox.push({dest:'surgery',name:it.n,spec:it.e||'',cat:c.srCat,at:new Date().toISOString()});q++});
+    an.forEach(function(x){var it=x[0],c=x[1],k='anesthesia|'+norm(it.n)+'|';if(exist[k])return;exist[k]=1;inbox.push({dest:'anesthesia',name:it.n,group:c.anGroup,doses:[],at:new Date().toISOString()});q++});
+    if(sr.length||an.length){
+      localStorage.setItem(INBOX,JSON.stringify(inbox));
+      lines.push('✅ 수술기록지 '+sr.length+'개 · 마취기록지 '+an.length+'개를 보냈습니다. 해당 앱을 열면 목록에 자동으로 추가됩니다.');
+    }
+  }catch(e){lines.push('⚠ 수술기록지/마취기록지 전달 실패: '+(e.message||e))}
+  var failed=false;
+  if(bg.length){
+    var pin=prompt('관리자 PIN (비급여 계산 단가표에 추가)');
+    if(!pin){lines.push('⏸ 비급여 계산: PIN을 입력하지 않아 건너뜀 (다시 "반영"을 누르면 비급여만 다시 시도할 수 있습니다)');failed=true}
+    else{
+      try{
+        await api('checkPin',{pin:pin});
+        var ok=0,errs=[];
+        for(var k=0;k<bg.length;k++){
+          var it=bg[k][0],c=bg[k][1];
+          try{
+            await api('addItem',{s:c.s,g:it.g||'',n:it.n,e:it.e||'',c:it.c,code2:'',p:Math.round(it.p||0),lo:0,hi:0,note:'',orig:'',pin:pin});
+            ok++;
+          }catch(e){errs.push(it.n+': '+(e.message||e))}
+        }
+        lines.push((errs.length?'⚠':'✅')+' 비급여 계산: '+ok+'개 추가'+(errs.length?', 실패 '+errs.length+'개\n  - '+errs.join('\n  - '):''));
+        if(errs.length)failed=true;
+      }catch(e){lines.push('⚠ 비급여 계산: PIN 확인 또는 연결 실패 ('+(e.message||e)+')');failed=true}
+    }
+  }
+  if(skipped.length)lines.push('ℹ 비급여에서 제외: '+skipped.join(', '));
+  lines.push('');
+  lines.push('다음 비교에서 이번 품목이 또 나오지 않게 하려면 "이 파일을 다음 비교의 기준으로 저장"을 눌러 주세요.');
+  showResult(lines.join('\n'),failed);
+  $('btnGo').disabled=false;
+}
+function saveBase(){
+  if(!st.newItems.length){showResult('저장할 새 파일이 없습니다.',true);return}
+  var items=st.newItems.map(function(it){return{c:it.c,n:it.n,e:it.e,p:it.p,s:it.s,g:it.g}});
+  try{
+    localStorage.setItem(LS_BASE,JSON.stringify({name:st.newFile.name,at:new Date().toISOString(),items:items}));
+    showResult('✅ "'+st.newFile.name+'" ('+items.length+'개)를 다음 비교의 기준으로 저장했습니다.');
+  }catch(e){showResult('⚠ 저장 공간이 부족해 기준 파일을 저장하지 못했습니다.',true)}
+}
+
+/* ---------- 이벤트 ---------- */
+$('fNew').addEventListener('change',function(e){var f=e.target.files[0];if(f)loadNew(f)});
+$('fOld').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  readWorkbook(f).then(function(wb){
+    var best=wb.names[0],bn=-1;wb.names.forEach(function(n){var c=(wb.sheets[n]||[]).length;if(c>bn){bn=c;best=n}});
+    var rows=wb.sheets[best]||[],hr=findHeaderRow(rows),map=guessMap((rows[hr]||[]).map(cellText));
+    var items=dedupe(extract(rows,hr,map));
+    st.oldItems=items;st.oldName=wb.name;st.baseSrc='file';st.noBase=false;compute();
+  }).catch(function(err){$('baseInfo').innerHTML='<span class="bad">'+esc(err.message||err)+'</span>'});
+});
+$('btnUseBg').addEventListener('click',function(){
+  var c=loadBgCat();if(!c)return;
+  st.oldItems=c.map(function(x){return{c:x.c||'',n:x.n||'',e:x.e||'',p:x.p||0,s:x.s||'',g:x.g||''}});
+  st.oldName='비급여 계산 단가표';st.baseSrc='bg';st.noBase=false;compute();
+});
+$('btnNoBase').addEventListener('click',function(){st.oldItems=null;st.baseSrc='';st.noBase=true;compute()});
+$('map').addEventListener('change',function(e){
+  var m=e.target.getAttribute('data-m');if(!m)return;
+  if(m==='sheet'){st.sheet=e.target.value;remap(true);return}
+  st.map[m]=Number(e.target.value);reparse();
+});
+$('grid').addEventListener('click',function(e){
+  var b=e.target.closest('.it');if(!b)return;
+  var i=b.getAttribute('data-i');st.sel[i]=!st.sel[i];
+  b.classList.toggle('on',!!st.sel[i]);renderSel();
+});
+$('q').addEventListener('input',function(){st.limit=150;renderGrid()});
+$('btnMore').addEventListener('click',function(){st.limit+=150;renderGrid()});
+$('btnAll').addEventListener('click',function(){visibleIdx().forEach(function(i){st.sel[i]=true});renderGrid();renderSel()});
+$('btnNone').addEventListener('click',function(){st.sel={};renderGrid();renderSel()});
+function onCfg(e){
+  var box=e.target.closest('.sel');if(!box)return;
+  var f=e.target.getAttribute('data-f');if(!f)return;
+  var i=box.getAttribute('data-i'),c=st.cfg[i];
+  if(e.target.type==='checkbox')c[f]=e.target.checked;else c[f]=e.target.value;
+  if(f==='s'&&e.target.value==='행위료'){c.sr=false;c.an=false}
+  renderSel();renderGrid();
+}
+$('selList').addEventListener('change',onCfg);
+$('btnCopy').addEventListener('click',function(){
+  var t=$('md').value;
+  var done=function(){showResult('📋 안내서를 복사했습니다.')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){$('md').select();document.execCommand('copy');done()});
+  else{$('md').select();document.execCommand('copy');done()}
+});
+$('btnDown').addEventListener('click',function(){
+  var blob=new Blob([$('md').value],{type:'text/markdown;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='품목반영안내서_'+new Date().toISOString().slice(0,10)+'.md';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+});
+$('btnGo').addEventListener('click',applyAll);
+$('btnSaveBase').addEventListener('click',saveBase);
+
+pickBase();renderBaseInfo();
+window.__pm={st:st,guessMap:guessMap,findHeaderRow:findHeaderRow,extract:extract,genMarkdown:genMarkdown,defaultCfg:defaultCfg,inferSection:inferSection,compute:compute};
+})();
+</script>
+<script>(function(){var FS=[0.9,1,1.15,1.3,1.5],KEY='bone_fs_'+(location.pathname.split('/').pop()||'x'),idx=1,pr=0,pd=0;try{var v=parseInt(localStorage.getItem(KEY),10);if(v>=0&&v<FS.length)idx=v;}catch(e){}function apply(){var z=(pr||pd||FS[idx]===1)?'':FS[idx];document.body.style.zoom=z;var d=document.getElementById('fsDown'),u=document.getElementById('fsUp');if(d)d.disabled=idx<=0;if(u)u.disabled=idx>=FS.length-1;}function set(n){idx=n;try{localStorage.setItem(KEY,String(idx));}catch(e){}apply();}var st=document.createElement('style');st.textContent='#fsBox{position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);border:1px solid #cfd6dd;border-radius:100px;padding:3px 4px 3px 10px;font:700 12px sans-serif;color:#223;box-shadow:0 2px 8px rgba(0,0,0,.2)}#fsBox button{width:36px;height:32px;border-radius:100px;border:1px solid #cfd6dd;background:#fff;color:#223;font:800 13px sans-serif;cursor:pointer;padding:0}#fsBox button:disabled{opacity:.35;cursor:default}#cnav #fsBox{position:static;margin-left:6px;padding:1px 3px 1px 8px;font-size:11px;background:rgba(255,255,255,.15);border:0;color:#fff;box-shadow:none;flex-shrink:0;white-space:nowrap}#cnav #fsBox button{width:26px;height:22px;font-size:11px;background:#fff;color:#1a3a5c;border:0}@media print{#fsBox{display:none!important}}';document.head.appendChild(st);var b=document.createElement('div');b.id='fsBox';b.innerHTML='글씨 크기<button type="button" id="fsDown" aria-label="글씨 작게">A−</button><button type="button" id="fsUp" aria-label="글씨 크게">A+</button>';var nv=document.getElementById('cnav');if(nv)nv.insertBefore(b,document.getElementById('cnavPt'));else document.documentElement.appendChild(b);document.getElementById('fsDown').onclick=function(){if(idx>0)set(idx-1);};document.getElementById('fsUp').onclick=function(){if(idx<FS.length-1)set(idx+1);};window.addEventListener('beforeprint',function(){pr=1;apply();});window.addEventListener('afterprint',function(){pr=0;apply();});var h=window.html2canvas;if(typeof h==='function'){window.html2canvas=function(){pd++;apply();var p=h.apply(this,arguments),f=function(){pd=Math.max(0,pd-1);apply();};p.then(f,f);return p;};for(var k in h)window.html2canvas[k]=h[k];}var g=window.html2pdf;if(typeof g==='function'){var tm;window.html2pdf=function(){pd=1;apply();clearTimeout(tm);tm=setTimeout(function(){pd=0;apply();},90000);return g.apply(this,arguments);};for(var k2 in g)window.html2pdf[k2]=g[k2];var P=g.Worker&&g.Worker.prototype;['save','output','outputPdf'].forEach(function(m){if(P&&typeof P[m]==='function'){var o=P[m];P[m]=function(){var r=o.apply(this,arguments),f=function(){pd=0;apply();};Promise.resolve(r).then(f,f);return r;};}});}apply();})();</script>
+</body>
+</html>

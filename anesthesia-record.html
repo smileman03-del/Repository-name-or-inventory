@@ -224,7 +224,8 @@ input.ul{border:0;border-bottom:.25mm solid #000}
     {n:'수술기록지',e:'🏥',u:'surgery-record.html'},
     {n:'마취기록지',e:'💉',u:'anesthesia-record.html'},
     {n:'처치실 보조기',e:'🩹',u:'index.html'},
-    {n:'재고파악',e:'📦',u:'천안본_재고관리.html'}
+    {n:'재고파악',e:'📦',u:'천안본_재고관리.html'},
+    {n:'품목비교',e:'🔄',u:'품목비교.html'}
   ];
   var CUR=4;
   var KEY='cheonan_nav_state';
@@ -1554,6 +1555,29 @@ fillQty();buildTables();buildLegend();rebuildPeople();cloudBadge();rebuildRx();
   if(!applyParams()&&d&&d.f){apply(d);state.dirty=true;setStatus();toast('작성 중이던 내용을 복구했습니다')}
   setTimeout(syncPending,1500);
 })();
+
+/* 품목비교 페이지에서 보낸 새 약품 받기 (localStorage: item_inbox_v1) */
+function applyItemInbox(){
+  try{
+    var raw=localStorage.getItem('item_inbox_v1');if(!raw)return;
+    var all=JSON.parse(raw)||[];
+    var mine=all.filter(function(x){return x&&x.dest==='anesthesia'});if(!mine.length)return;
+    var gs=parseDrugs(getSettings().drugsText||DRUG_DEFAULT),added=0;
+    function clean(t){return String(t||'').replace(/\|/g,'/').replace(/^#+\s*/,'').trim()}
+    mine.forEach(function(x){
+      var name=clean(x.name);if(!name)return;
+      var dup=gs.some(function(g){return g.items.some(function(it){return it.name.toLowerCase()===name.toLowerCase()})});
+      if(dup)return;
+      var gname=clean(x.group)||'수술기록지 약품';
+      var g=gs.filter(function(q){return q.g===gname})[0];
+      if(!g){g={g:gname,memo:false,items:[]};gs.push(g)}
+      g.items.push({name:name,doses:(x.doses||[]).map(clean).filter(Boolean)});added++;
+    });
+    if(added){saveGroups(gs);rebuildRx();toast('품목비교에서 보낸 약 '+added+'개를 약 목록에 추가했습니다','ok')}
+    localStorage.setItem('item_inbox_v1',JSON.stringify(all.filter(function(x){return !(x&&x.dest==='anesthesia')})));
+  }catch(e){}
+}
+applyItemInbox();
 
 /* 테스트/점검용으로 노출 */
 window.__anes={renderRx:renderRx,beforePrint:beforePrint,afterPrint:afterPrint,collect:collect,apply:apply,state:state,exportPdf:exportPdf,saveRecord:saveRecord,buildClone:buildClone};

@@ -268,7 +268,8 @@ tr.drag-over-bottom td{box-shadow:inset 0 -2px 0 var(--accent);}
     {n:'수술기록지',e:'🏥',u:'surgery-record.html'},
     {n:'마취기록지',e:'💉',u:'anesthesia-record.html'},
     {n:'처치실 보조기',e:'🩹',u:'index.html'},
-    {n:'재고파악',e:'📦',u:'천안본_재고관리.html'}
+    {n:'재고파악',e:'📦',u:'천안본_재고관리.html'},
+    {n:'품목비교',e:'🔄',u:'품목비교.html'}
   ];
   var CUR=3;
   var KEY='cheonan_nav_state';
@@ -2962,10 +2963,37 @@ const DEFAULT_SPECIAL_OPTS = {
     }
   }
 
+  /* 품목비교 페이지에서 보낸 새 품목 받기 (localStorage: item_inbox_v1) */
+  async function applyItemInbox(){
+    try{
+      const raw = localStorage.getItem('item_inbox_v1');
+      if(!raw) return;
+      const all = JSON.parse(raw) || [];
+      const mine = all.filter(x=>x && x.dest==='surgery');
+      if(!mine.length) return;
+      let added = 0;
+      mine.forEach((x,i)=>{
+        const nm = String(x.name||'').trim();
+        if(!nm) return;
+        const sp = String(x.spec||'').trim();
+        const cat = (x.cat && catalog[x.cat]) ? x.cat : '수술실-소모품';
+        if(!catalog[cat]) catalog[cat] = [];
+        const dup = catalog[cat].some(it=>String(it.name||'').trim().toLowerCase()===nm.toLowerCase() && String(it.spec||'').trim().toLowerCase()===sp.toLowerCase());
+        if(dup) return;
+        catalog[cat].push({ id: cat+'__in_'+Date.now()+'_'+i, name: nm, spec: sp, presets: [] });
+        added++;
+      });
+      if(added) await persistCatalog();
+      localStorage.setItem('item_inbox_v1', JSON.stringify(all.filter(x=>!(x && x.dest==='surgery'))));
+      if(added) showBanner('banner','품목비교에서 보낸 새 품목 '+added+'개를 재료 목록에 추가했습니다.', true);
+    }catch(e){ console.error(e); }
+  }
+
   async function init(){
     updateDocMeta();
     await loadState();
     await ensurePackItemsInCatalog();
+    await applyItemInbox();
     newItemCat.innerHTML = Object.keys(catalog).map(c=>`<option value="${c}">${c}</option>`).join('');
     renderTypeSelect();
     renderRecordCatalog();
