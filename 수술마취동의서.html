@@ -178,12 +178,12 @@ body.cap input::placeholder,body.cap textarea::placeholder{color:transparent}
     /* 입력칸의 환자가 있으면 그 환자 정보만 사용 (이전 환자와 섞임 방지) */
     var v=function(id){var e=document.getElementById(id);return e&&e.value?e.value.trim():'';};
     var ch=document.querySelector('.chartInp'),cn=ch&&ch.value?ch.value.trim():'';
-    if(v('ptName')||cn)return {ptName:v('ptName'),chartNo:cn,surgName:v('surgName'),diagnosis:v('diagnosis'),dob:v('ptDob')};
+    if(v('ptName')||cn)return {ptName:v('ptName'),chartNo:cn,surgName:v('surgName'),diagnosis:v('diagnosis'),dob:v('ptDob'),surgDate:v('surgDate')};
     var s=gs();
     function tryGet(arr){for(var i=0;i<arr.length;i++){var el=document.getElementById(arr[i]);if(el&&el.value&&el.value.trim())return el.value.trim();}return '';}
     var n=tryGet(['ptName','p_name']),c=tryGet(['p_no','chartNo']),sn=tryGet(['surgName','s_name']),d=tryGet(['diagnosis','s_diagnosis']);
     if(n)s.ptName=n;if(c)s.chartNo=c;if(sn)s.surgName=sn;if(d)s.diagnosis=d;
-    var dob=tryGet(['ptDob']);if(dob)s.dob=dob;
+    var dob=tryGet(['ptDob']);if(dob)s.dob=dob;var sd=tryGet(['surgDate']);if(sd)s.surgDate=sd;
     try{var bp=JSON.parse(localStorage.getItem('bg_pending_plan')||'{}');if(bp.name&&!s.ptName)s.ptName=bp.name;if(bp.chartNo&&!s.chartNo)s.chartNo=bp.chartNo;if(bp.setName&&!s.surgName)s.surgName=bp.setName;if(bp.diagnosis&&!s.diagnosis)s.diagnosis=bp.diagnosis;}catch(e){}
     try{var bc=JSON.parse(localStorage.getItem('bg_pending_claim')||'{}');if(bc.patientName&&!s.ptName)s.ptName=bc.patientName;if(bc.patient&&!s.chartNo)s.chartNo=bc.patient;if(bc.surgName&&!s.surgName)s.surgName=bc.surgName;if(bc.diagnosis&&!s.diagnosis)s.diagnosis=bc.diagnosis;if(bc.dob&&!s.dob)s.dob=bc.dob;}catch(e){}
     return s;
@@ -1204,6 +1204,8 @@ sbSelectRegion('full', false);
     <div class="frow"><label>생년월일</label><input id="pp_dob" type="date"></div>
     <div class="frow"><label>수술명</label><input id="pp_surgName" placeholder="수술명" autocomplete="off"></div>
     <div class="frow"><label>진단명</label><input id="pp_diagnosis" placeholder="진단명" autocomplete="off"></div>
+    <div class="frow"><label>수술날짜</label><input id="pp_surgDate" type="date"></div>
+    <input type="hidden" id="surgDate">
     <div id="ptStatus"></div>
     <div class="pbtns">
       <button class="btn p" id="ppSave">💾 구글시트 저장 → 동의서 자동입력</button>
@@ -1385,6 +1387,7 @@ sbSelectRegion('full', false);
     put("ptDob", dobText(d.dob));
     put("diagnosis", d.diagnosis);
     put("surgName", d.surgName);
+    put("surgDate", d.surgDate);
     msg("정보를 불러왔습니다" + (d.patientName ? " — " + d.patientName + (d.patient ? " (차트 " + d.patient + ")" : "") : "") + ".");
     if (d.patient) { setChart(d.patient); n++; }
     return true;
@@ -1397,10 +1400,11 @@ sbSelectRegion('full', false);
     var diag   = $("diagnosis") ? $("diagnosis").value.trim() : "";
     var chartNo= document.querySelector(".chartInp") ? document.querySelector(".chartInp").value.trim() : "";
     if (!ptName && !chartNo) { msg("환자명 또는 차트번호를 먼저 입력해 주세요."); return; }
-    var data = { patientName: ptName, patient: chartNo, dob: dob, surgName: surgN, diagnosis: diag };
+    var surgD  = $("surgDate") ? $("surgDate").value.trim() : "";
+    var data = { patientName: ptName, patient: chartNo, dob: dob, surgName: surgN, diagnosis: diag, surgDate: surgD };
     try { localStorage.setItem("bg_pending_claim", JSON.stringify(data)); } catch(e) {}
     try {
-      localStorage.setItem("cheonan_nav_state", JSON.stringify({ ptName: ptName, chartNo: chartNo, dob: dob, surgName: surgN, diagnosis: diag }));
+      localStorage.setItem("cheonan_nav_state", JSON.stringify({ ptName: ptName, chartNo: chartNo, dob: dob, surgName: surgN, diagnosis: diag, surgDate: surgD }));
       localStorage.removeItem("bg_pending_plan");
     } catch(e) {}
     msg("정보를 저장했습니다. 비급여 앱으로 이동합니다...");
@@ -1418,7 +1422,7 @@ sbSelectRegion('full', false);
   /* ---------- 초기화 / 인쇄 ---------- */
   $("btnReset").onclick = function () {
     if (!confirm("현재 입력한 환자 정보와 서명을 모두 지우고 새 동의서를 시작할까요?")) return;
-    ["diagnosis", "surgName", "ptName", "ptInline", "ptDob", "guName", "guDob", "relation"].forEach(function (i) { $(i).value = ""; });
+    ["diagnosis", "surgName", "surgDate", "ptName", "ptInline", "ptDob", "guName", "guDob", "relation"].forEach(function (i) { $(i).value = ""; });
     setChart("");
     state.cond = {}; state.sig = { patient: "", guardian: "" };
     renderCond(); renderSigs(); setToday(); $("condEtc").value = "";
@@ -1500,6 +1504,7 @@ sbSelectRegion('full', false);
       savedAt: new Date().toISOString(),
       diagnosis: $('diagnosis') ? $('diagnosis').value : '',
       surgName: $('surgName') ? $('surgName').value : '',
+      surgDate: $('surgDate') ? $('surgDate').value : '',
       chartNo: chartEl ? chartEl.value : '',
       ptName: $('ptName') ? $('ptName').value : '',
       ptDob: $('ptDob') ? $('ptDob').value : '',
@@ -1539,7 +1544,7 @@ sbSelectRegion('full', false);
 
   function fillFormData(d) {
     if (!d) return;
-    ['diagnosis','surgName','ptName','ptInline','ptDob','guName','guDob','relation'].forEach(function(id) {
+    ['diagnosis','surgName','surgDate','ptName','ptInline','ptDob','guName','guDob','relation'].forEach(function(id) {
       if ($(id) && d[id] !== undefined) $(id).value = d[id];
     });
     if (d.chartNo !== undefined) setChart(d.chartNo);
@@ -1659,6 +1664,7 @@ sbSelectRegion('full', false);
           var dateStr = (r.dY||'') + '.' + (r.dM ? ('0'+r.dM).slice(-2) : '??') + '.' + (r.dD ? ('0'+r.dD).slice(-2) : '??');
           html += '<div style="border:1px solid #e3e7ed;border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">';
           html += '<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:0.95rem;">' + esc(label) + '</div>';
+          if (r.surgDate) dateStr = String(r.surgDate).slice(0, 10).replace(/-/g, '.');
           html += '<div style="font-size:0.8rem;color:#888;margin-top:2px;">수술일 ' + esc(dateStr) + ' · 저장 ' + esc(dt) + '</div>';
           if (r.surgName) html += '<div style="font-size:0.82rem;color:#3b6fa8;margin-top:2px;">' + esc(r.surgName) + '</div>';
           html += '</div>';
@@ -2232,6 +2238,7 @@ sbSelectRegion('full', false);
     if (d.dob)       { var dob=d.dob; if(/^\d{6}$/.test(dob)){var yy=parseInt(dob.substr(0,2));var mm=dob.substr(2,2);var dd=dob.substr(4,2);dob=(yy<=30?'20':'19')+(yy<10?'0'+yy:String(yy))+'-'+mm+'-'+dd;} $('ptDob') && ($('ptDob').value = dob); }
     if (d.surgName)  { $('surgName') && ($('surgName').value = d.surgName); }
     if (d.diagnosis) { $('diagnosis') && ($('diagnosis').value = d.diagnosis); }
+    if (d.surgDate !== undefined)  { $('surgDate') && ($('surgDate').value = String(d.surgDate || '').slice(0, 10)); }
   }
 
   function ppCallGas(action, extra) {
@@ -2270,7 +2277,8 @@ sbSelectRegion('full', false);
       chartNo:   ($('pp_chartNo')   && $('pp_chartNo').value.trim())   || '',
       dob:       ($('pp_dob')       && $('pp_dob').value)              || '',
       surgName:  ($('pp_surgName')  && $('pp_surgName').value.trim())  || '',
-      diagnosis: ($('pp_diagnosis') && $('pp_diagnosis').value.trim()) || ''
+      diagnosis: ($('pp_diagnosis') && $('pp_diagnosis').value.trim()) || '',
+      surgDate:  ($('pp_surgDate')  && $('pp_surgDate').value)         || ''
     };
     if (!d.ptName && !d.chartNo) { ptStatus('⚠️ 환자명 또는 차트번호를 입력해 주세요.', true); return; }
     ptStatus('저장 중...');
@@ -2295,6 +2303,7 @@ sbSelectRegion('full', false);
         $('pp_dob')       && ($('pp_dob').value       = r.dob       || '');
         $('pp_surgName')  && ($('pp_surgName').value  = r.surgName  || '');
         $('pp_diagnosis') && ($('pp_diagnosis').value = r.diagnosis || '');
+        $('pp_surgDate')  && ($('pp_surgDate').value  = r.surgDate  || '');
         ppFillFormFromData(r);
         var when = r.savedAt ? ' (' + new Date(r.savedAt).toLocaleString('ko-KR') + ' 저장)' : '';
         ptStatus('✅ 불러오기 완료: ' + (r.ptName || r.chartNo) + when);
@@ -2314,6 +2323,7 @@ sbSelectRegion('full', false);
     $('pp_dob')       && ($('pp_dob').value       = ($('ptDob')     && $('ptDob').value)     || '');
     $('pp_surgName')  && ($('pp_surgName').value  = ($('surgName')  && $('surgName').value)  || '');
     $('pp_diagnosis') && ($('pp_diagnosis').value = ($('diagnosis') && $('diagnosis').value) || '');
+    $('pp_surgDate')  && ($('pp_surgDate').value  = ($('surgDate')  && $('surgDate').value)  || '');
     ptStatus('');
     $('ptPanel').className = 'show';
     if (!CONSENT_GAS_URL) ptStatus('⚠️ GAS URL 미설정 — 현재 기기 내에서만 입력이 가능합니다.', true);
