@@ -1723,7 +1723,7 @@ const DEFAULT_SPECIAL_OPTS = {
       const checked = tr.querySelector('.chk').checked;
       if(!checked) return;
       rows.push({
-        name: tr.dataset.name, cat: tr.dataset.cat,
+        id: tr.dataset.id, name: tr.dataset.name, cat: tr.dataset.cat,
         spec: tr.querySelector('.spec').value.trim(),
         qty: parseFloat(tr.querySelector('.qty').value)||0
       });
@@ -2197,6 +2197,7 @@ const DEFAULT_SPECIAL_OPTS = {
     autoCheckedIds.clear();
     document.querySelectorAll('#panel-new table.mat tbody tr').forEach(tr=>{
       const chk = tr.querySelector('.chk'); if(chk) chk.checked=false;
+      const sp = tr.querySelector('.spec'); if(sp) sp.value = tr.dataset.spec || '';
       const qty = tr.querySelector('.qty'); if(qty) qty.value='';
     });
     document.getElementById('n_position').value = '';
@@ -2352,8 +2353,25 @@ const DEFAULT_SPECIAL_OPTS = {
     });
     extraBody.innerHTML=''; extraRowCount=0;
 
-    (d.rows||[]).forEach(r=>{
-      const catalogTr = Array.from(document.querySelectorAll('#catalogRoot tbody tr')).find(tr=>tr.dataset.name===r.name && (tr.dataset.cat===r.cat || !r.cat));
+    // 같은 이름·다른 규격 품목이 섞이지 않도록 고유번호 → 이름+규격 → 이름 순서로 줄을 찾고, 한 줄은 한 번만 사용
+    const catalogTrs = Array.from(document.querySelectorAll('#catalogRoot tbody tr'));
+    catalogTrs.forEach(tr=>{ tr.querySelector('.spec').value = tr.dataset.spec || ''; });
+    const saved = d.rows||[];
+    const used = new Set(), matched = new Map();
+    const norm = v => String(v||'').trim();
+    const sameName = (tr,r) => tr.dataset.name===r.name && (!r.cat || tr.dataset.cat===r.cat);
+    [ (tr,r)=> !!r.id && tr.dataset.id===r.id && sameName(tr,r),
+      (tr,r)=> sameName(tr,r) && norm(tr.dataset.spec)===norm(r.spec),
+      (tr,r)=> sameName(tr,r)
+    ].forEach(test=>{
+      saved.forEach(r=>{
+        if(matched.has(r)) return;
+        const tr = catalogTrs.find(t=>!used.has(t) && test(t,r));
+        if(tr){ used.add(tr); matched.set(r,tr); }
+      });
+    });
+    saved.forEach(r=>{
+      const catalogTr = matched.get(r);
       if(catalogTr){
         catalogTr.querySelector('.chk').checked=true;
         catalogTr.querySelector('.spec').value=r.spec||'';
