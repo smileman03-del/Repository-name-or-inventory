@@ -10,7 +10,7 @@
   /* ===== 설정 ===== */
   // 직원 접속 PIN의 SHA-256 값. 비어 있으면 접속 잠금은 꺼져 있다.
   // 만드는 법: 브라우저 콘솔에서  await HC.sha256('여기에PIN')  → 나온 값을 아래에 붙여넣기
-  var STAFF_PIN_HASH = '';
+  var STAFF_PIN_HASH = '91edfc96615f363f2e78e6ffe0658001c0df3a846c4ad2d6ca1127fea72b8e94';
   var STAFF_PIN_SALT = 'cheonan-bone-2026:';
   var STAFF_IDLE_MIN = 60;      // 이 시간 동안 조작이 없으면 다시 잠김
   var ADMIN_MIN = 15;           // 관리자 모드 유지 시간(분)
