@@ -163,6 +163,35 @@
     if (st) { var more = st.scrollWidth > st.clientWidth + 2 && st.scrollLeft + st.clientWidth < st.scrollWidth - 2; st.classList.toggle('hc-more', more); }
     moveFsBox();
   }
+  /* ===== 저장용량 표시 (이 기기 브라우저 저장공간 기준, 약 5MB) — 이미 자체 표시가 있는 앱은 건너뜀 ===== */
+  function storageInfo() {
+    var used = 0, n = 0;
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); used += (k.length + (localStorage.getItem(k) || '').length) * 2; n++; } } catch (e) { return null; }
+    return { used: used, n: n, pct: Math.min(100, Math.round(used / (5 * 1024 * 1024) * 100)) };
+  }
+  function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(2) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB'; }
+  function mountStorage() {
+    if (document.getElementById('storageBadge') || document.getElementById('storageInfo') || /surgery-plan/.test(location.pathname)) return;
+    var nav = document.getElementById('cnav'), si = storageInfo();
+    if (!nav || !si) return;
+    var el = document.getElementById('hc-store');
+    if (!el) {
+      var st = document.createElement('style');
+      st.textContent = '#cnav .hc-store{order:7;display:inline-flex;align-items:center;gap:5px;margin-left:auto;flex-shrink:0;white-space:nowrap;font-size:11.5px;font-weight:700;color:#1d4f86;background:#e8f0f8;border:1px solid #2f6fb0;border-radius:100px;padding:1px 9px;cursor:pointer}#cnav .hc-store.warn{color:#7a4a00;background:#fff3cd;border-color:#d9a400}#cnav .hc-store.danger{color:#b3261e;background:#fdecea;border-color:#c0392b}#cnav .hc-store i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}#cnav .hc-store+.hc-sync{margin-left:8px!important}@media(max-width:560px){#cnav .hc-sl{display:none}#cnav .hc-store{padding:1px 7px;margin-left:6px}}@media print{.hc-store{display:none!important}}';
+      document.head.appendChild(st);
+      el = document.createElement('span'); el.id = 'hc-store'; el.className = 'hc-store';
+      el.onclick = function () { var s = storageInfo(); if (s) HC.toast('이 기기 저장공간 ' + (s.used / 1024).toFixed(0) + 'KB 사용 (약 5MB 중 ' + s.pct + '%) · 보관 항목 ' + s.n + '개'); };
+      nav.appendChild(el);
+    }
+    el.className = 'hc-store' + (si.pct >= 90 ? ' danger' : si.pct >= 70 ? ' warn' : '');
+    el.title = '이 기기 브라우저 저장공간 사용량 (눌러서 자세히)';
+    el.innerHTML = '<i></i><span class="hc-sl">저장용량 </span>' + fmtSize(si.used) + '<span class="hc-sl"> / 5MB (' + si.pct + '%)</span>';
+  }
+  HC.mountStorage = mountStorage;
+  (function () {
+    function go() { mountStorage(); setTimeout(mountStorage, 2500); setInterval(mountStorage, 30000); }
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  })();
   (function () {
     function start() {
       fitFixed();
