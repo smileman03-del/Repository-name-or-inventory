@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>마취기록지 - 본정형외과병원</title>
+<script src="hospital-common.js"></script><script>if(window.HC)HC.requireStaff();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -207,13 +208,13 @@ input.ul{border:0;border-bottom:.25mm solid #000}
 #cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.72);font-size:11px;white-space:nowrap;flex-shrink:0;border:0;background:0}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
-#cnav .cn-pt{font-size:11px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;padding-left:8px;border-left:1px solid rgba(255,255,255,.25);flex-shrink:0}
+#cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}body{padding-top:0!important}#bar{top:0!important}}
 </style>
 <div id="cnav">
   <span class="cn-brand">🏥 천안본정형외과</span>
   <div class="cn-steps" id="cnavSteps"></div>
-  <div class="cn-pt" id="cnavPt"></div>
 </div>
 <script>
 (function(){
@@ -260,7 +261,7 @@ input.ul{border:0;border-bottom:.25mm solid #000}
   }
   window.__cnavGo=goTo;
   function renderNav(){
-    var el=document.getElementById('cnavSteps');var ptEl=document.getElementById('cnavPt');
+    var el=document.getElementById('cnavSteps');
     if(!el)return;
     var html='';
     for(var i=0;i<APPS.length;i++){
@@ -269,8 +270,9 @@ input.ul{border:0;border-bottom:.25mm solid #000}
       html+='<span class="'+cls+'"'+(i===CUR?'':' onclick="__cnavGo('+i+')"')+'>'+APPS[i].e+' '+APPS[i].n+'</span>';
     }
     el.innerHTML=html;
+    var cn=document.getElementById('cnav');if(cn&&!document.getElementById('cnavBtn')){var bt=document.createElement('button');bt.id='cnavBtn';bt.type='button';bt.className='cn-menu-btn';bt.textContent='☰ '+APPS[CUR].n+' ▾';bt.onclick=function(ev){ev.stopPropagation();cn.classList.toggle('open');};cn.insertBefore(bt,el);document.addEventListener('click',function(){cn.classList.remove('open');});}
+    
     var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
-    var s=gs();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');
   }
   function applyBodyPadding(){
     document.documentElement.style.setProperty('--cnav-h','36px');
@@ -279,7 +281,6 @@ input.ul{border:0;border-bottom:.25mm solid #000}
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){renderNav();applyBodyPadding();});}
   else{renderNav();applyBodyPadding();}
-  setInterval(function(){var ptEl=document.getElementById('cnavPt');if(!ptEl)return;var s=collect();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');},3000);
 })();
 </script>
 <!-- ===== CHEONAN APP NAV END ===== -->
@@ -979,7 +980,7 @@ function nowStr(){var d=new Date();return today()+' '+pad(d.getHours())+':'+pad(
 function updateStamp(){$('#stampTime').textContent=state.savedAt||nowStr()}
 function newRecord(){
   var s=getSettings();
-  apply({f:{date:today(),writer:s.writer||'',surgeon:(s.surgeons&&s.surgeons[0])||'',anesth:(s.anesths&&s.anesths[0])||''}});
+  apply({f:{date:today(),writer:s.writer||'',surgeon:'',anesth:''}});   // 집도의사·마취의사는 기본 입력 없이 직접 선택
   state.key='';state.dirty=false;store.del('anes:draft');setStatus();
 }
 
@@ -1134,6 +1135,7 @@ function saveRecord(){
   var d=collect(),f=d.f;
   var miss=!f.no.trim()?'no':(!f.name.trim()?'name':(!f.date?'date':''));
   if(miss){toast('차트번호 · 성명 · 날짜를 입력해 주세요','err');var el=$('[data-f='+miss+']');if(el)el.focus();return Promise.resolve(false)}
+  if(!f.surgeon||!f.anesth){toast('집도의사 · 마취의사를 선택해 주세요','err');var el2=$('[data-f='+(!f.surgeon?'surgeon':'anesth')+']');if(el2)el2.focus();return Promise.resolve(false)}
   d.savedAt=nowStr();
   var key=f.no.trim()+'__'+f.date;
   d.key=key;
@@ -1144,13 +1146,16 @@ function saveRecord(){
   if(!s.gasUrl){toast('이 기기에 저장했습니다. (구글시트 주소가 없어 시트에는 올리지 않았어요 — 설정에서 입력)','');return Promise.resolve(true)}
   if(json.length>45000){toast('기록이 너무 커서 시트에 올릴 수 없습니다 (기기에는 저장됨)','err');return Promise.resolve(true)}
   setStatus('시트에 저장 중…');
+  if(window.HC)HC.sync.pending();
   var sd=forSheet(d),sj=JSON.stringify(sd);
   return cloud('save',{key:key,row:rowOf(sd),json:sj}).then(function(j){
     pendDel('pend',key);setStatus();
+    if(window.HC)HC.sync.ok();
     toast(j.updated?'저장 완료 — 구글시트의 기존 기록을 업데이트했습니다':'저장 완료 — 구글시트에 추가했습니다','ok');
     return true;
   },function(e){
     pendAdd('pend',key);setStatus();
+    if(window.HC)HC.sync.fail(function(){saveRecord()});
     toast('시트 전송 실패: '+e.message+' — 이 기기에는 저장됨, 연결되면 자동으로 다시 보냅니다','err');
     return true;
   });
@@ -1287,8 +1292,8 @@ function rebuildPeople(){
   var s=getSettings();
   [['#selSurgeon',s.surgeons],['#selAnesth',s.anesths]].forEach(function(p){
     var el=$(p[0]),cur=el.value;
-    var o='';(p[1]||[]).forEach(function(n){o+='<option value="'+esc(n)+'">'+esc(n)+'</option>'});o+='<option value="__add">＋ 추가…</option>';
-    el.innerHTML=o;if(cur)ensureOpt(el,cur);el.value=cur||(p[1]&&p[1][0])||'';
+    var o='<option value="">선택</option>';(p[1]||[]).forEach(function(n){o+='<option value="'+esc(n)+'">'+esc(n)+'</option>'});o+='<option value="__add">＋ 추가…</option>';
+    el.innerHTML=o;if(cur)ensureOpt(el,cur);el.value=cur||'';
   });
 }
 function addPerson(sel){
@@ -1548,6 +1553,7 @@ setInterval(syncPending,60000);
 /* ---------- 시작 ---------- */
 fillQty();buildTables();buildLegend();rebuildPeople();cloudBadge();rebuildRx();
 (function init(){
+  if(window.HC){HC.mountSync();}
   var z=parseFloat(store.get('anes:zoom'));
   if(window.innerWidth<900)fitZoom();else setZoom(z>0?z:Math.min(1.25,clamp((window.innerWidth-16)/793.7,0.3,1.25)));
   var d=jget('anes:draft',null);

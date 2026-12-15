@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
 <title>천안 본 정형외과 · 재고 관리</title>
+<script src="hospital-common.js"></script>
 <style>
   @font-face {
     font-family: 'Pretendard';
@@ -322,6 +323,9 @@ body{min-height:0}
 .donut-txt .lbl{font-size:15px;color:var(--ink)}
 .donut-txt .sub{font-size:13px;color:var(--ink-soft);font-weight:600;margin-top:2px}
 
+.badge.unset{background:#eceff1;color:#6b7783}
+.kpi.unset .val{color:#6b7783}
+.item-row.unset{opacity:.78}
 /* 검색줄 / 부족만 */
 .search-bar input[type=text]{min-width:0}
 .toggle-low{flex:0 0 auto;border:2px solid var(--line);background:var(--surface);color:var(--brick);border-radius:10px;padding:0 12px;font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit}
@@ -464,6 +468,8 @@ body.wide .in-fields label{font-size:15px}
 #cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.72);font-size:11px;white-space:nowrap;flex-shrink:0;border:0;background:0}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
+#cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}}
 </style>
 <div id="cnav"><span class="cn-brand">🏥 천안본정형외과</span><div class="cn-steps" id="cnavSteps"></div></div>
@@ -488,6 +494,8 @@ body.wide .in-fields label{font-size:15px}
     html+='<span class="cn-step'+(i===CUR?' active':'')+'"'+(i===CUR?'':' onclick="__cnavGo('+i+')"')+'>'+APPS[i].e+' '+APPS[i].n+'</span>';
   }
   el.innerHTML=html;
+    var cn=document.getElementById('cnav');if(cn&&!document.getElementById('cnavBtn')){var bt=document.createElement('button');bt.id='cnavBtn';bt.type='button';bt.className='cn-menu-btn';bt.textContent='☰ '+APPS[CUR].n+' ▾';bt.onclick=function(ev){ev.stopPropagation();cn.classList.toggle('open');};cn.insertBefore(bt,el);document.addEventListener('click',function(){cn.classList.remove('open');});}
+    
   var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
 })();
 </script>
@@ -571,15 +579,29 @@ async function apiGet(action){
   if(!data.success) throw new Error(data.error || 'API 오류');
   return data.data;
 }
+// 같은 값을 다시 보내도 결과가 같은 작업만 "다시 시도"로 재전송한다.
+// 입고·품목추가처럼 두 번 보내면 중복될 수 있는 작업은, 재시도 시 서버 상태를 다시 불러와 반영 여부를 확인하게 한다.
+const IDEMPOTENT_ACTIONS = ['itemUpdate','itemDelete'];
 async function apiPost(payload){
-  const res = await fetch(SCRIPT_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  if(!data.success) throw new Error(data.error || 'API 오류');
-  return data.data;
+  if(window.HC) HC.sync.pending();
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error || 'API 오류');
+    if(window.HC) HC.sync.ok();
+    return data.data;
+  }catch(e){
+    if(window.HC){
+      HC.sync.fail(IDEMPOTENT_ACTIONS.indexOf(payload.action) !== -1
+        ? function(){ apiPost(payload).then(()=>{ toast('다시 저장했어요'); loadAll(); }).catch(()=>{}); }
+        : function(){ toast('서버 상태를 다시 불러옵니다. 반영 여부를 확인한 뒤 필요하면 다시 입력해 주세요'); loadAll(); });
+    }
+    throw e;
+  }
 }
 function toDateStr(v){
   if(!v) return null;
@@ -600,7 +622,9 @@ async function loadAll(){
     const data = await apiGet('getAll');
     STATE.items = (data.items||[]).map(i=>({
       id: i.id, dept: normalizeDept(i.dept), cat: i.cat, name: i.name,
-      spec: i.spec || '', par: Number(i.par)||0, stock: Number(i.stock)||0, memo: i.memo || ''
+      spec: i.spec || '', par: Number(i.par)||0, stock: Number(i.stock)||0, memo: i.memo || '',
+      // 시트에서 비어 있던 칸은 "미입력"으로 구분한다(0이나 5로 채워 부족을 부풀리지 않음)
+      parSet: !(i.par === '' || i.par == null), stockSet: !(i.stock === '' || i.stock == null)
     }));
     STATE.audits = {};
     Object.entries(data.audits || {}).forEach(([d, date])=>{
@@ -612,6 +636,7 @@ async function loadAll(){
     STATE.tx = data.tx || [];
     STATE.loaded = true;
     setConnected(true, '연결됨');
+    if(window.HC) HC.sync.touch();
   }catch(e){
     console.error('load error', e);
     STATE.loaded = 'error';
@@ -683,7 +708,21 @@ function catsForDept(dept){
   const set = new Set(itemsForDept(dept).map(i=>i.cat));
   return ['전체', ...Array.from(set)];
 }
-function isLow(item){ return item.stock < item.par; }
+function needAdmin(){ if(!window.HC || HC.isAdmin()) return false; HC.requireAdmin(); return true; }
+function logChange(action, detail){ if(window.HC) HC.log('재고파악', action, detail); }
+// 상태: 'low'(부족) · 'ok'(정상) · 'unset'(적정재고 또는 현재고가 미입력이거나 0/0이라 판단 불가)
+function itemState(item){
+  if(!item.parSet || !item.stockSet) return 'unset';
+  if(item.par === 0 && item.stock === 0) return 'unset';
+  return item.stock < item.par ? 'low' : 'ok';
+}
+function isLow(item){ return itemState(item) === 'low'; }
+function stockNum(i){ return i.stockSet ? i.stock : '–'; }
+function parNum(i){ return i.parSet ? i.par : '–'; }
+function badgeHtml(i){
+  const s = itemState(i);
+  return `<div class="badge ${s==='unset'?'unset':s}">${s==='low'?'▲ 부족':(s==='ok'?'✓ 정상':'– 미설정')}</div>`;
+}
 
 // ---------- header dept chips ----------
 function renderDeptChips(){
@@ -710,6 +749,10 @@ function renderNav(){
 }
 document.querySelectorAll('.nav-btn').forEach(el=>{
   el.addEventListener('click', ()=>{
+    if(el.dataset.screen === 'manage' && window.HC && !HC.isAdmin()){
+      HC.requireAdmin(()=>{ STATE.screen = 'manage'; render(); });   // 품목 관리(수정·삭제·추가)는 관리자 PIN 필요
+      return;
+    }
     STATE.screen = el.dataset.screen;
     if(STATE.screen === 'audit' && !STATE.auditDept && STATE.dept !== '전체') STATE.auditDept = STATE.dept;
     render();
@@ -751,7 +794,7 @@ function dashboardListHtml(){
     .filter(i=> !STATE.search || i.name.includes(STATE.search) || i.spec.includes(STATE.search));
   return list.length===0 ? `<div class="empty-state"><div class="glyph">📦</div>조건에 맞는 품목이 없어요</div>` :
     list.map(i=>`
-    <div class="item-row ${isLow(i)?'low':'ok'}">
+    <div class="item-row ${itemState(i)==='unset'?'unset':(isLow(i)?'low':'ok')}">
       <div class="item-main">
         <div class="item-name">${esc(i.name)}</div>
         <div class="item-sub">
@@ -761,8 +804,8 @@ function dashboardListHtml(){
         </div>
       </div>
       <div class="item-stock">
-        <div class="n mono">${i.stock}<span style="font-size:11px;color:var(--ink-faint)"> / ${i.par}</span></div>
-        <div class="badge ${isLow(i)?'low':'ok'}">${isLow(i)?'▲ 부족':'✓ 정상'}</div>
+        <div class="n mono">${stockNum(i)}<span style="font-size:11px;color:var(--ink-faint)"> / ${parNum(i)}</span></div>
+        ${badgeHtml(i)}
       </div>
       <button type="button" class="btn-in" data-in-id="${esc(String(i.id))}">＋ 입고</button>
     </div>
@@ -771,9 +814,11 @@ function dashboardListHtml(){
 function renderDashboard(main){
   const scope = itemsForDept(STATE.dept);
   const lowCount = scope.filter(isLow).length;
-  const okCount = scope.length - lowCount;
-  const total = scope.length || 1;
-  const pct = Math.round((okCount/total)*100);
+  const unsetCount = scope.filter(i=> itemState(i)==='unset').length;
+  const okCount = scope.length - lowCount - unsetCount;
+  const judged = okCount + lowCount;     // 판단 가능한 품목만으로 정상 비율 계산
+  const total = judged || 1;
+  const pct = judged ? Math.round((okCount/total)*100) : 0;
   const circumference = 2*Math.PI*36;
   const dash = circumference * pct/100;
 
@@ -788,11 +833,12 @@ function renderDashboard(main){
           </svg>
           <div class="ring-center"><div class="num">${pct}%</div><div class="lbl">정상 비율</div></div>
         </div>
-        <div class="donut-txt"><div class="lbl">정상 비율</div><div class="sub">정상 ${okCount} / 전체 ${scope.length}</div></div>
+        <div class="donut-txt"><div class="lbl">정상 비율</div><div class="sub">정상 ${okCount} / 판단 가능 ${judged}${unsetCount ? ` (미설정 ${unsetCount} 제외)` : ''}</div></div>
       </div>
       <div class="kpi"><div class="lbl">전체 품목</div><div class="val">${scope.length}</div></div>
       <div class="kpi ok"><div class="lbl">✓ 정상</div><div class="val">${okCount}</div></div>
       <div class="kpi low"><div class="lbl">▲ 재고부족</div><div class="val">${lowCount}</div></div>
+      <div class="kpi unset" title="적정재고나 현재고가 입력되지 않았거나 0/0인 품목 (부족 계산에서 제외)"><div class="lbl">– 미설정</div><div class="val">${unsetCount}</div></div>
     </div>
 
     <div class="search-bar">
@@ -1058,10 +1104,10 @@ function manageListHtml(){
         </div>
         <div class="edit-row">
           <div class="par-field">적정재고
-            <input type="number" min="0" class="mono parInput" data-id="${i.id}" value="${i.par}">
+            <input type="number" min="0" class="mono parInput" data-id="${i.id}" value="${i.parSet?i.par:''}" placeholder="미설정">
           </div>
           <div class="par-field">현재고
-            <input type="number" min="0" class="mono stockInput" data-id="${i.id}" value="${i.stock}">
+            <input type="number" min="0" class="mono stockInput" data-id="${i.id}" value="${i.stockSet?i.stock:''}" placeholder="미입력">
           </div>
         </div>
       </div>
@@ -1075,11 +1121,14 @@ function bindManageListEvents(){
   card.querySelectorAll('.parInput').forEach(inp=>{
     inp.addEventListener('change', async e=>{
       const it = STATE.items.find(i=>i.id==e.target.dataset.id);
+      if(e.target.value.trim()===''){ e.target.value = it.parSet ? it.par : ''; return; }
+      if(needAdmin()){ e.target.value = it.parSet ? it.par : ''; return; }
       const newPar = Math.max(0, parseInt(e.target.value)||0);
       setSyncing(true);
       try{
         await apiPost({ action:'itemUpdate', id: it.id, par: newPar });
-        it.par = newPar;
+        it.par = newPar; it.parSet = true;
+        logChange('적정재고 변경', `${it.name} → ${newPar}`);
         toast(`${it.name} 적정재고 ${it.par}로 변경`);
       }catch(e2){
         console.error(e2);
@@ -1092,12 +1141,15 @@ function bindManageListEvents(){
   card.querySelectorAll('.stockInput').forEach(inp=>{
     inp.addEventListener('change', async e=>{
       const it = STATE.items.find(i=>i.id==e.target.dataset.id);
+      if(e.target.value.trim()===''){ e.target.value = it.stockSet ? it.stock : ''; return; }
+      if(needAdmin()){ e.target.value = it.stockSet ? it.stock : ''; return; }
       const newStock = Math.max(0, parseInt(e.target.value)||0);
-      if(newStock === it.stock) return;
+      if(it.stockSet && newStock === it.stock) return;
       setSyncing(true);
       try{
         await apiPost({ action:'itemUpdate', id: it.id, stock: newStock });
-        it.stock = newStock;
+        it.stock = newStock; it.stockSet = true;
+        logChange('현재고 변경', `${it.name} → ${newStock}`);
         toast(`${it.name} 현재고 ${it.stock}로 변경`);
       }catch(e2){
         console.error(e2);
@@ -1113,6 +1165,7 @@ function renderManage(main){
     <div class="btn-row" style="margin-bottom:14px;gap:8px;">
       <button class="btn btn-primary" id="addItemBtn" style="flex:1;">+ 새 품목 추가</button>
       <button class="btn btn-secondary" id="bulkCatBtn" style="flex:1;">소분류 일괄 변경</button>
+      <button class="btn btn-secondary" id="cleanupBtn" style="flex:1;">오타·중복 점검</button>
     </div>
     <div class="search-bar"><input type="text" id="searchInput" placeholder="품목명 검색" value="${esc(STATE.search)}"></div>
     <div class="cat-filter" id="catFilter"></div>
@@ -1121,6 +1174,7 @@ function renderManage(main){
     </div>
   `;
   document.getElementById('bulkCatBtn').addEventListener('click', ()=> openBulkCatModal());
+  document.getElementById('cleanupBtn').addEventListener('click', ()=> openCleanupModal());
   document.getElementById('searchInput').addEventListener('input', e=>{
     STATE.search = e.target.value;
     if(e.isComposing) return; // 한글 조합(자모 결합) 중에는 다시 그리지 않음 — 안 그러면 자음/모음이 끊겨 보임
@@ -1140,15 +1194,61 @@ function renderManageListOnly(){
   if(card) card.innerHTML = manageListHtml();
   bindManageListEvents();
 }
+// 오타·중복 점검: 확실한 오타는 한 번에 고치고, 중복 의심·확인 필요 항목은 목록으로 보여준다(삭제는 직접 판단)
+function openCleanupModal(){
+  if(!window.HC){ toast('공통 모듈을 불러오지 못했어요'); return; }
+  if(needAdmin()) return;
+  const norm = s=> HC.normKey(s);
+  const typos = STATE.items.filter(i=> HC.fixTypos(i.name)!==i.name || HC.fixTypos(i.spec)!==i.spec);
+  const checks = STATE.items.filter(i=> HC.needsCheck(i.name+' '+i.spec));
+  const g = {};
+  STATE.items.forEach(i=>{ const k = i.dept+'|'+norm(i.name)+'|'+norm(i.spec); (g[k] = g[k] || []).push(i); });
+  const dups = Object.values(g).filter(a=>a.length>1);
+  const li = i=> `<div style="font-size:13px;padding:4px 0;border-bottom:1px dashed #ccd3da">${esc(i.dept)} · ${esc(i.name)} ${esc(i.spec||'')} <small style="color:#6b7783">(${stockNum(i)}/${parNum(i)})</small></div>`;
+  const m = HC.modal(`<h3>오타·중복 점검</h3>
+    <p><b>자동 수정 가능한 오타 ${typos.length}개</b></p>
+    ${typos.slice(0,40).map(i=>`<div style="font-size:13px;padding:4px 0;border-bottom:1px dashed #ccd3da">${esc(i.name)} ${esc(i.spec||'')} → <b>${esc(HC.fixTypos(i.name))} ${esc(HC.fixTypos(i.spec||''))}</b></div>`).join('') || '<p style="font-size:13px">없음</p>'}
+    <p style="margin-top:12px"><b>중복 의심 ${dups.length}묶음</b> (같은 부서·이름·규격) — 재고 수량이 달라 자동 병합하지 않습니다. 필요하면 관리 화면에서 직접 삭제해 주세요.</p>
+    ${dups.slice(0,30).map(a=>a.map(li).join('')+'<div style="height:6px"></div>').join('') || '<p style="font-size:13px">없음</p>'}
+    <p style="margin-top:12px"><b>뜻 확인이 필요한 표기 ${checks.length}개</b> (Hallux Lift·Kenny Howerd·BonGips·JS-Tap 등)</p>
+    ${checks.slice(0,30).map(li).join('') || '<p style="font-size:13px">없음</p>'}
+    <div class="hc-row"><button class="hc-btn" id="cuClose">닫기</button><button class="hc-btn pri" id="cuApply" ${typos.length?'':'disabled'}>오타 ${typos.length}개 수정</button></div>`,
+    d=>{
+      d.querySelector('#cuClose').onclick = ()=> d.remove();
+      d.querySelector('#cuApply').onclick = async ()=>{
+        const b = d.querySelector('#cuApply'); b.disabled = true; b.textContent = '수정 중...';
+        let ok = 0;
+        setSyncing(true);
+        for(const it of typos){
+          const nn = HC.fixTypos(it.name), ns = HC.fixTypos(it.spec||'');
+          try{ await apiPost({ action:'itemUpdate', id: it.id, name: nn, spec: ns }); logChange('오타 수정', `${it.name} ${it.spec||''} → ${nn} ${ns}`.trim()); it.name = nn; it.spec = ns; ok++; }
+          catch(e){ console.error(e); }
+        }
+        setSyncing(false);
+        d.remove(); render();
+        toast(`${ok}/${typos.length}개 오타를 수정했어요`);
+      };
+    });
+}
 async function deleteItem(id){
   const it = STATE.items.find(i=>i.id===id);
   if(!it) return;
-  if(!confirm(`'${it.name}' 품목을 삭제할까요? 이 작업은 되돌릴 수 없어요.`)) return;
+  if(needAdmin()) return;
+  if(!confirm(`'${it.name}' 품목을 삭제할까요? (삭제 직후 10초 안에는 되돌릴 수 있어요)`)) return;
   setSyncing(true);
   try{
+    const snap = Object.assign({}, it);
     await apiPost({ action:'itemDelete', id });
     STATE.items = STATE.items.filter(i=>i.id!==id);
-    toast('삭제됐어요');
+    logChange('품목 삭제', `${snap.dept} · ${snap.name} ${snap.spec||''}`.trim());
+    if(window.HC) HC.undoToast('삭제됐어요', async ()=>{
+      try{
+        const r = await apiPost({ action:'itemAdd', dept:snap.dept, cat:snap.cat, name:snap.name, spec:snap.spec, par: snap.parSet?snap.par:'', stock: snap.stockSet?snap.stock:'', memo:snap.memo });
+        insertItemInOrder(Object.assign({}, snap, { id: r.id }));
+        logChange('삭제 되돌리기', `${snap.dept} · ${snap.name}`);
+        toast('되돌렸어요'); render();
+      }catch(e3){ toast('되돌리지 못했어요 — 연결을 확인해주세요'); }
+    }); else toast('삭제됐어요');
   }catch(e){
     console.error(e);
     toast('삭제 실패 — 구글시트 연결을 확인해주세요');
@@ -1245,6 +1345,7 @@ function openBulkCatModal(){
   });
 }
 function openItemModal(item){
+  if(needAdmin()) return;
   const isNew = !item;
   const backdrop = document.createElement('div');
   backdrop.className='modal-backdrop';
@@ -1265,8 +1366,8 @@ function openItemModal(item){
       <label class="field-label">규격 / 단위</label>
       <input type="text" id="fSpec" value="${item?esc(item.spec):''}" placeholder="예: 7.5 / BOX">
       <label class="field-label">적정재고 기준값</label>
-      <input type="number" id="fPar" min="0" value="${item?item.par:5}">
-      ${isNew? `<label class="field-label">초기 재고</label><input type="number" id="fStock" min="0" value="0">` : ''}
+      <input type="number" id="fPar" min="0" value="${item&&item.parSet?item.par:''}" placeholder="비워두면 부족 계산에서 제외">
+      ${isNew? `<label class="field-label">초기 재고</label><input type="number" id="fStock" min="0" value="" placeholder="비워두면 미입력">` : ''}
       <label class="field-label">메모</label>
       <input type="text" id="fMemo" value="${item?esc(item.memo||''):''}" placeholder="선택 입력">
       <div class="btn-row" style="margin-top:16px;">
@@ -1285,20 +1386,29 @@ function openItemModal(item){
     const dept = document.getElementById('fDept').value;
     const cat = document.getElementById('fCat').value;
     const spec = document.getElementById('fSpec').value.trim();
-    const par = Math.max(0, parseInt(document.getElementById('fPar').value)||0);
+    const parRaw = document.getElementById('fPar').value.trim();
+    const parSetNow = parRaw !== '';
+    const par = parSetNow ? Math.max(0, parseInt(parRaw)||0) : 0;
     const memo = document.getElementById('fMemo').value.trim();
     const saveBtn = document.getElementById('saveItem');
     saveBtn.disabled = true;
     setSyncing(true);
     try{
       if(isNew){
-        const stock = Math.max(0, parseInt(document.getElementById('fStock').value)||0);
-        const result = await apiPost({ action:'itemAdd', dept, cat, name, spec, par, stock, memo });
-        insertItemInOrder({ id: result.id, dept, cat, name, spec, par, stock, memo });
+        const stockRaw = document.getElementById('fStock').value.trim();
+        const stockSetNow = stockRaw !== '';
+        const stock = stockSetNow ? Math.max(0, parseInt(stockRaw)||0) : 0;
+        const result = await apiPost({ action:'itemAdd', dept, cat, name, spec, par: parSetNow?par:'', stock: stockSetNow?stock:'', memo });
+        insertItemInOrder({ id: result.id, dept, cat, name, spec, par, stock, memo, parSet: parSetNow, stockSet: stockSetNow });
+        logChange('품목 추가', `${dept} · ${name} ${spec||''}`.trim());
         toast('품목이 추가됐어요');
       } else {
-        await apiPost({ action:'itemUpdate', id: item.id, dept, cat, name, spec, par, memo });
-        Object.assign(item, { dept, cat, name, spec, par, memo });
+        const upd = { action:'itemUpdate', id: item.id, dept, cat, name, spec, memo };
+        if(parSetNow || item.parSet){ upd.par = par; }
+        await apiPost(upd);
+        Object.assign(item, { dept, cat, name, spec, memo });
+        if(upd.par !== undefined){ item.par = par; item.parSet = parSetNow || item.parSet; }
+        logChange('품목 수정', `${dept} · ${name} ${spec||''}`.trim());
         toast('품목이 수정됐어요');
       }
       close();
@@ -1346,7 +1456,7 @@ function inPickListHtml(){
     r.list.map(i=>`
       <button type="button" class="in-pick-row" data-pick-id="${esc(String(i.id))}">
         <span><span class="pn">${esc(i.name)}</span><br><span class="pm">${esc(i.dept)} · ${esc(i.cat)}${i.spec?' · '+esc(i.spec):''}</span></span>
-        <span class="pq mono ${isLow(i)?'low':''}">${i.stock} / ${i.par}${isLow(i)?' ▲':''}</span>
+        <span class="pq mono ${isLow(i)?'low':''}">${stockNum(i)} / ${parNum(i)}${isLow(i)?' ▲':''}</span>
       </button>`).join('');
 }
 
@@ -1400,7 +1510,7 @@ function updateInPreview(){
   const after = it.stock + Math.floor(q);
   const stillLow = after < it.par;
   p.className = 'in-preview' + (stillLow ? ' warn' : '');
-  p.textContent = `현재 ${it.stock} → 입고 후 ${after}  (기준 ${it.par})  ${stillLow ? '▲ 입고 후에도 부족' : '✓ 정상'}`;
+  p.textContent = `현재 ${stockNum(it)} → 입고 후 ${after}  (기준 ${parNum(it)})  ${!it.parSet ? '– 기준 미설정' : (stillLow ? '▲ 입고 후에도 부족' : '✓ 정상')}`;
   btn.disabled = STATE.inBusy;
 }
 function renderStockIn(main){
@@ -1548,6 +1658,7 @@ document.addEventListener('click', e=>{
 })();
 
 // ---------- init ----------
+if(window.HC){ HC.mountSync(); HC.mountAdminButton(); }
 loadAll();
 </script>
 <script>(function(){var c=document.querySelector('.fs-ctl'),n=document.getElementById('cnav');if(!c||!n)return;var s=document.createElement('style');s.textContent='#cnav .fs-ctl{display:flex!important;margin-left:6px;padding:1px 3px 1px 8px;font-size:11px;background:rgba(255,255,255,.15);border:0;color:#fff;flex-shrink:0;white-space:nowrap;border-radius:100px;gap:3px}#cnav .fs-ctl span,#cnav .fs-ctl label{color:#fff;font-size:11px}#cnav .fs-ctl button{width:26px;height:22px;font-size:11px;background:#fff;color:#1a3a5c;border:0;border-radius:100px;padding:0}';document.head.appendChild(s);n.appendChild(c);})();</script></body>

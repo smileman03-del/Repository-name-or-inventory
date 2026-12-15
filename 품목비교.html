@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>품목 비교 · 천안본정형외과</title>
+<script src="hospital-common.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/pretendard.min.css">
 <style>
 :root{--bg:#F3F5F8;--acc:#2f6fb0;--navy:#1a3a5c;--ink:#1F2430;--mut:#5B6470;--line:#E3E7ED;--ok:#1e6b40;--warn:#B5482E}
@@ -47,6 +48,8 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
 .msg{margin-top:10px;padding:10px 12px;border-radius:9px;background:#f0f7ff;border-left:3px solid var(--acc);font-size:13.5px;white-space:pre-line}
 .msg.err{background:#fdecee;border-left-color:#E83344}
 .hide{display:none}
+#cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}}
 </style>
 </head>
@@ -61,13 +64,11 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
 #cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.72);font-size:11px;white-space:nowrap;flex-shrink:0;border:0;background:0}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
-#cnav .cn-pt{font-size:11px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;padding-left:8px;border-left:1px solid rgba(255,255,255,.25);flex-shrink:0}
 @media print{#cnav{display:none!important}body{padding-top:0!important}#bar{top:0!important}}
 </style>
 <div id="cnav">
   <span class="cn-brand">🏥 천안본정형외과</span>
   <div class="cn-steps" id="cnavSteps"></div>
-  <div class="cn-pt" id="cnavPt"></div>
 </div>
 <script>
 (function(){
@@ -118,7 +119,7 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
   }
   window.__cnavGo=goTo;
   function renderNav(){
-    var el=document.getElementById('cnavSteps');var ptEl=document.getElementById('cnavPt');
+    var el=document.getElementById('cnavSteps');
     if(!el)return;
     var html='';
     for(var i=0;i<APPS.length;i++){
@@ -127,8 +128,9 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
       html+='<span class="'+cls+'"'+(i===CUR?'':' onclick="__cnavGo('+i+')"')+'>'+APPS[i].e+' '+APPS[i].n+'</span>';
     }
     el.innerHTML=html;
+    var cn=document.getElementById('cnav');if(cn&&!document.getElementById('cnavBtn')){var bt=document.createElement('button');bt.id='cnavBtn';bt.type='button';bt.className='cn-menu-btn';bt.textContent='☰ '+APPS[CUR].n+' ▾';bt.onclick=function(ev){ev.stopPropagation();cn.classList.toggle('open');};cn.insertBefore(bt,el);document.addEventListener('click',function(){cn.classList.remove('open');});}
+    
     var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
-    var s=collect();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');
   }
   function applyBodyPadding(){
     document.documentElement.style.setProperty('--cnav-h','36px');
@@ -137,7 +139,6 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){renderNav();applyBodyPadding();});}
   else{renderNav();applyBodyPadding();}
-  setInterval(function(){var ptEl=document.getElementById('cnavPt');if(!ptEl)return;var s=collect();if(s.ptName)ptEl.textContent='👤 '+s.ptName+(s.chartNo?' ('+s.chartNo+')':'');},3000);
 })();
 </script>
 <!-- ===== CHEONAN APP NAV END ===== -->
@@ -348,6 +349,17 @@ function loadBgCat(){
   try{var c=JSON.parse(localStorage.getItem('bg_cat')||'null');if(c&&c.length)return c}catch(e){}
   return null;
 }
+/* 비급여 앱이 마지막으로 단가표를 받아 저장한 시점과 가격표 적용일 */
+function bgMeta(){
+  try{var m=JSON.parse(localStorage.getItem('bg_cat_meta')||'null');if(m&&m.basis)return m}catch(e){}
+  return null;
+}
+function bgMetaText(){
+  var m=bgMeta();
+  if(!m)return '비급여 단가표 기준일: 확인 불가 (비급여 계산 앱을 한 번 열면 표시됩니다)';
+  var d=new Date(m.at),ok=!isNaN(d);
+  return '비급여 단가표 기준일: <b>'+esc(m.basis)+'</b>'+(ok?' · 이 기기 저장 '+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2):'');
+}
 function pickBase(){
   if(st.noBase)return;
   if(st.oldItems&&st.baseSrc==='file')return;
@@ -360,7 +372,7 @@ function renderBaseInfo(){
   var t;
   if(st.oldItems){
     var lab={file:'직접 올린 이전 파일',stored:'지난번에 기준으로 저장한 파일',bg:'현재 비급여 앱 단가표'}[st.baseSrc];
-    t='기준(이전): <b>'+esc(lab)+'</b> · '+esc(st.oldName)+' · <b>'+st.oldItems.length+'</b>개';
+    t='기준(이전): <b>'+esc(lab)+'</b> · '+esc(st.oldName)+' · <b>'+st.oldItems.length+'</b>개'+(st.baseSrc==='bg'?'<br>'+bgMetaText():'');
   }else if(st.noBase){
     t='<span class="bad">기준 없이 비교합니다 — 새 파일의 모든 품목이 "추가"로 표시됩니다.</span>';
   }else{
@@ -368,6 +380,7 @@ function renderBaseInfo(){
   }
   $('baseInfo').innerHTML=t;
   $('btnUseBg').disabled=!loadBgCat();
+  if(st.baseSrc!=='bg'&&loadBgCat())$('baseInfo').innerHTML+='<br><span class="note">'+bgMetaText()+'</span>';
   $('btnUseBg').title=loadBgCat()?'':'이 기기에 저장된 비급여 단가표가 없습니다. 비급여 계산 앱을 한 번 열어 주세요.';
 }
 

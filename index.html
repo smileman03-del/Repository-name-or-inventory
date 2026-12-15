@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
 <title>본정형외과 처치실 보조기 카운트</title>
+<script src="hospital-common.js"></script>
 <style>
   :root{
     --bg:#F3F5F8;
@@ -131,6 +132,12 @@
     color:var(--text);
   }
   .search-wrap input:focus{outline:none;border-color:var(--blue);}
+  .search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:#e9e9e4;color:#555;font-size:20px;line-height:1;cursor:pointer}
+  .search-wrap input{padding-right:42px}
+  .subtotal{margin-left:8px;font-size:.82rem;font-weight:700;color:var(--orange);background:var(--orange-tint,#FFF3E0);border-radius:10px;padding:2px 9px;white-space:nowrap}
+  .count-btn:disabled{opacity:.35;cursor:not-allowed}
+  .load-fail{padding:26px 16px;text-align:center;color:#555;line-height:1.6}
+  .load-fail .btn{margin:8px 4px 0}
   .search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:0.45;}
   .date-line{
     font-size:0.85rem;color:var(--text-soft);font-weight:600;margin:2px 2px 12px;
@@ -326,6 +333,8 @@
 #cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.72);font-size:11px;white-space:nowrap;flex-shrink:0;border:0;background:0}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
+#cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}}
 </style>
 <div id="cnav"><span class="cn-brand">🏥 천안본정형외과</span><div class="cn-steps" id="cnavSteps"></div></div>
@@ -350,6 +359,8 @@
     html+='<span class="cn-step'+(i===CUR?' active':'')+'"'+(i===CUR?'':' onclick="__cnavGo('+i+')"')+'>'+APPS[i].e+' '+APPS[i].n+'</span>';
   }
   el.innerHTML=html;
+    var cn=document.getElementById('cnav');if(cn&&!document.getElementById('cnavBtn')){var bt=document.createElement('button');bt.id='cnavBtn';bt.type='button';bt.className='cn-menu-btn';bt.textContent='☰ '+APPS[CUR].n+' ▾';bt.onclick=function(ev){ev.stopPropagation();cn.classList.toggle('open');};cn.insertBefore(bt,el);document.addEventListener('click',function(){cn.classList.remove('open');});}
+    
   var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
 })();
 </script>
@@ -370,10 +381,12 @@
         <span class="num" id="totalCount">0</span>
         <span class="lbl">오늘 총 사용</span>
       </div>
-      <button class="btn" id="manageBtn">품목관리</button>
+      <button class="btn hc-admin-only" id="manageBtn">품목관리</button>
       <button class="btn" id="historyBtn">지난 기록</button>
       <button class="btn" id="biweekBtn">2주 통계</button>
-      <button class="btn danger" id="resetBtn">오늘 초기화</button><div class="fs-ctl" role="group" aria-label="글씨 크기"><span>글씨 크기</span><button type="button" id="fsDown" aria-label="글씨 작게">A−</button><button type="button" id="fsUp" aria-label="글씨 크게">A+</button></div>
+      <button class="btn hc-admin-only" id="logBtn">변경 이력</button>
+      <button class="btn hc-admin-only" id="fixBtn">표기 정리</button>
+      <button class="btn danger hc-admin-only" id="resetBtn">오늘 초기화</button><div class="fs-ctl" role="group" aria-label="글씨 크기"><span>글씨 크기</span><button type="button" id="fsDown" aria-label="글씨 작게">A−</button><button type="button" id="fsUp" aria-label="글씨 크게">A+</button></div>
     </div>
   </div>
 
@@ -382,7 +395,7 @@
   <div class="toolbar">
     <div class="search-wrap">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="searchInput" placeholder="품목 검색 (예: wrist, 좌L, 깁스신발)">
+      <input id="searchInput" placeholder="품목 검색 (예: wrist, 좌L, 깁스신발)"><button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기" title="검색어 지우기" style="display:none">&times;</button>
     </div>
     <button class="btn" id="expandAllBtn">전체 펼치기</button>
     <button class="btn" id="collapseAllBtn">전체 접기</button>
@@ -402,7 +415,7 @@
 (function(){
   "use strict";
 
-  var CATALOG = [["복대", [""]], ["팔걸이 (파랑)", [""]], ["팔걸이 (분홍)", [""]], ["깁스신발", ["S", "M", "L", "XL"]], ["M-splint (thumb)", ["좌 S", "좌 M", "좌 L", "우 S", "우 M", "우 L"]], ["M-splint (wrist)", ["좌 S", "좌 M", "좌 L", "좌 XL", "우 S", "우 M", "우 L", "우 XL"]], ["M-splint (finger)", ["S", "M", "L"]], ["M-splint Leg (ankle)", ["S", "M", "L", "XL", "XXL"]], ["M-splint (long leg)", ["M", "L", "XL"]], ["JS-Tap EB (elbow)", ["S", "M", "L", "XL"]], ["JS-Tap KB (knee)", ["S", "M", "L", "XL"]], ["Q-splint (Ulnar)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (wrist)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (thumb)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (long arm)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (short leg)", ["소", "플러스 소", "중", "대"]], ["Q-splint (cylinder)", ["좌M", "좌L", "우M", "우L"]], ["Q-splint (long leg)", ["소", "플러스 소", "중", "대"]]];
+  var CATALOG = [["복대", [""]], ["팔걸이 (파랑)", [""]], ["팔걸이 (분홍)", [""]], ["깁스신발", ["S", "M", "L", "XL"]], ["M-splint (thumb)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["M-splint (wrist)", ["좌S", "좌M", "좌L", "좌XL", "우S", "우M", "우L", "우XL"]], ["M-splint (finger)", ["S", "M", "L"]], ["M-splint Leg (ankle)", ["S", "M", "L", "XL", "XXL"]], ["M-splint (long leg)", ["M", "L", "XL"]], ["JS-Tap EB (elbow)", ["S", "M", "L", "XL"]], ["JS-Tap KB (knee)", ["S", "M", "L", "XL"]], ["Q-splint (Ulnar)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (wrist)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (thumb)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (long arm)", ["좌S", "좌M", "좌L", "우S", "우M", "우L"]], ["Q-splint (short leg)", ["소", "플러스 소", "중", "대"]], ["Q-splint (cylinder)", ["좌M", "좌L", "우M", "우L"]], ["Q-splint (long leg)", ["소", "플러스 소", "중", "대"]]];
   var ACCENTS = [
     {c:'#F59701', t:'#FFF3E0'},
     {c:'#2f6fb0', t:'#e8f0f8'},
@@ -420,9 +433,19 @@
   // 그대로 유지되니(같은 배포를 "새 버전"으로 갱신하는 경우) 보통 다시 바꿀 필요 없습니다.
   var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzVvq5_RuAq6k5ArlQ6nJCTvpJrH9vWoNGyXjLFVkoEeEqMV6Z0HtYTRPLXvr5WdlwW/exec";
 
+  // 응답이 없을 때 무한 대기하지 않도록 20초 제한을 둔다
+  function fetchT(url, opts){
+    var c = new AbortController();
+    var tm = setTimeout(function(){ c.abort(); }, 20000);
+    return fetch(url, Object.assign({}, opts || {}, { signal: c.signal })).then(function(r){ clearTimeout(tm); return r; }, function(e){
+      clearTimeout(tm);
+      throw (e && e.name === 'AbortError') ? new Error('응답 시간이 초과되었습니다.') : e;
+    });
+  }
+
   window.storage = {
     get: async function(key){
-      var res = await fetch(SCRIPT_URL + '?action=get&key=' + encodeURIComponent(key));
+      var res = await fetchT(SCRIPT_URL + '?action=get&key=' + encodeURIComponent(key));
       if (!res.ok) throw new Error('네트워크 오류: ' + res.status);
       var data = await res.json();
       if (data.error) throw new Error(data.error);
@@ -430,7 +453,7 @@
       return { key: data.key, value: data.value, shared: true };
     },
     set: async function(key, value){
-      var res = await fetch(SCRIPT_URL, {
+      var res = await fetchT(SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'set', key: key, value: value })
@@ -441,14 +464,14 @@
       return { key: data.key, value: data.value, shared: true };
     },
     list: async function(prefix){
-      var res = await fetch(SCRIPT_URL + '?action=list&prefix=' + encodeURIComponent(prefix || ''));
+      var res = await fetchT(SCRIPT_URL + '?action=list&prefix=' + encodeURIComponent(prefix || ''));
       if (!res.ok) throw new Error('네트워크 오류: ' + res.status);
       var data = await res.json();
       if (data.error) throw new Error(data.error);
       return { keys: data.keys || [] };
     },
     delete: async function(key){
-      var res = await fetch(SCRIPT_URL, {
+      var res = await fetchT(SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'delete', key: key })
@@ -460,14 +483,14 @@
 
   /* ---------- 품목(Items) 전용 API — 구글 시트의 품목마스터 표를 행 단위로 조작 ---------- */
   async function apiGetItems(){
-    var res = await fetch(SCRIPT_URL + '?action=getItems');
+    var res = await fetchT(SCRIPT_URL + '?action=getItems');
     if (!res.ok) throw new Error('네트워크 오류: ' + res.status);
     var data = await res.json();
     if (data.error) throw new Error(data.error);
     return data.items || [];
   }
   async function apiPost(payload){
-    var res = await fetch(SCRIPT_URL, {
+    var res = await fetchT(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
@@ -530,13 +553,16 @@
       return fallback;
     }
   }
-  async function setJSON(key, shared, value){
+  async function setJSON(key, shared, value, retry){
+    if (window.HC) HC.sync.pending();
     try{
       var res = await window.storage.set(key, JSON.stringify(value), shared);
-      if (!res) showToast('저장에 실패했어요. 다시 시도해주세요.');
-      return !!res;
+      if (!res) throw new Error('empty');
+      if (window.HC) HC.sync.ok();
+      return true;
     }catch(e){
       showToast('저장에 실패했어요. 인터넷 연결을 확인해주세요.');
+      if (window.HC) HC.sync.fail(retry || function(){ setJSON(key, shared, value, retry); });
       return false;
     }
   }
@@ -549,6 +575,27 @@
       return [];
     }
   }
+
+  // 실패를 "빈 값"으로 숨기지 않는 버전 (기록 조회·자동 새로고침에서 사용)
+  async function getJSONStrict(key){
+    var res = await window.storage.get(key, true);
+    if (!res || res.value === undefined || res.value === null) return {};
+    return JSON.parse(res.value);
+  }
+  async function listKeysStrict(prefix){
+    var res = await window.storage.list(prefix, true);
+    return (res && res.keys) ? res.keys : [];
+  }
+  async function mapLimit(arr, limit, fn){
+    var out = new Array(arr.length), next = 0;
+    async function worker(){
+      while (next < arr.length){ var i = next++; out[i] = await fn(arr[i], i); }
+    }
+    var ws = []; for (var w = 0; w < Math.min(limit, arr.length); w++) ws.push(worker());
+    await Promise.all(ws);
+    return out;
+  }
+  var loaded = false;   // 처음 데이터를 다 불러온 뒤에만 true
 
   function buildDefaultItems(){
     var arr = [];
@@ -583,14 +630,15 @@
   }
 
   function updateTotalBadge(){
-    document.getElementById('totalCount').textContent = totalToday();
+    document.getElementById('totalCount').textContent = loaded ? totalToday() : '–';
   }
 
   async function persistCounts(){
-    await setJSON('counts:'+todayKey, true, counts);
+    await setJSON('counts:'+todayKey, true, counts, function(){ persistCounts(); });
   }
 
   function changeCount(id, delta){
+    if (!loaded){ showToast('데이터를 불러오는 중이에요. 잠시만 기다려 주세요.'); return; }
     var it = items.find(function(x){ return x.id === id; });
     if (!it) return;
     var cur = counts[id] || 0;
@@ -603,7 +651,9 @@
   }
 
   /* ---------- Modal helpers ---------- */
+  var modalSeq = 0;   // 모달이 닫히거나 바뀌면 값이 바뀌어, 늦게 도착한 응답이 화면을 덮어쓰지 않게 함
   function openModal(html, onMount, extraClass){
+    modalSeq++;
     var root = document.getElementById('modalRoot');
     var cls = 'modal' + (extraClass ? ' '+extraClass : '');
     root.innerHTML = '<div class="modal-backdrop" id="mb"><div class="'+cls+'">'+html+'</div></div>';
@@ -614,6 +664,7 @@
   }
   function escHandler(e){ if (e.key === 'Escape') closeModal(); }
   function closeModal(){
+    modalSeq++;
     document.getElementById('modalRoot').innerHTML = '';
     document.removeEventListener('keydown', escHandler);
   }
@@ -660,13 +711,24 @@
     );
   }
 
+  /* ---------- 관리자 확인 / 변경 이력 ---------- */
+  function needAdmin(){
+    if (!window.HC) return false;       // 공통 모듈이 없으면 기존처럼 동작
+    if (HC.isAdmin()) return false;
+    HC.requireAdmin();
+    return true;
+  }
+  function logChange(action, detail){ if (window.HC) HC.log('보조기 카운트', action, detail); }
+
   /* ---------- Item / category mutations ---------- */
   function addItemToCategory(catName){
+    if (needAdmin()) return;
     promptModal('품목 추가', catName+' 그룹에 새 규격을 추가합니다.', '예: S, 좌L, XL 등', '', '추가', async function(val){
       try {
         var created = await apiAddItem(catName, val, 0);
         items.push(created);
         render();
+        logChange('품목 추가', catName+' · '+val);
         showToast('품목을 추가했어요.');
       } catch(e){
         console.error('품목 추가 실패', e);
@@ -676,13 +738,16 @@
   }
 
   function editItem(id){
+    if (needAdmin()) return;
     var it = items.find(function(x){ return x.id === id; });
     if (!it) return;
     promptModal('품목 수정', it.category+' 그룹의 규격명을 수정합니다.', '규격', it.size, '저장', async function(val){
+      var oldSize = it.size;
       it.size = val;
       render();
       try {
         await apiUpdateItem(id, { size: val });
+        logChange('품목 수정', it.category+' : '+oldSize+' → '+val);
         showToast('수정했어요.');
       } catch(e){
         console.error('수정 실패', e);
@@ -691,17 +756,37 @@
     });
   }
 
+  async function restoreItems(list, countMap){
+    var made = 0;
+    for (var i = 0; i < list.length; i++){
+      var o = list[i];
+      var created = await apiAddItem(o.category, o.size, o.stock || 0, o.threshold);
+      items.push(created);
+      if (countMap && countMap[o.id]) counts[created.id] = countMap[o.id];
+      made++;
+    }
+    await persistCounts();
+    render();
+    return made;
+  }
+
   function deleteItem(id){
+    if (needAdmin()) return;
     var it = items.find(function(x){ return x.id === id; });
     if (!it) return;
     confirmModal('품목 삭제', '"'+it.category+' · '+it.size+'" 품목을 삭제할까요? 오늘 카운트도 함께 사라집니다.', '삭제', async function(){
+      var snap = Object.assign({}, it), cnt = {}; cnt[id] = counts[id] || 0;
       items = items.filter(function(x){ return x.id !== id; });
       delete counts[id];
       render();
       try {
         await apiDeleteItem(id);
         await persistCounts();
-        showToast('삭제했어요.');
+        logChange('품목 삭제', snap.category+' · '+snap.size);
+        if (window.HC) HC.undoToast('삭제했어요.', async function(){
+          try { await restoreItems([snap], cnt); logChange('삭제 되돌리기', snap.category+' · '+snap.size); showToast('되돌렸어요.'); }
+          catch(e){ showToast('되돌리지 못했어요. 인터넷 연결을 확인해주세요.'); }
+        }); else showToast('삭제했어요.');
       } catch(e){
         console.error('삭제 실패', e);
         showToast('삭제에 실패했어요. 인터넷 연결을 확인해주세요.');
@@ -710,14 +795,17 @@
   }
 
   function editCategory(catName){
+    if (needAdmin()) return;
     promptModal('그룹명 수정', '', '그룹 이름', catName, '저장', async function(val){
       items.forEach(function(it){ if (it.category === catName) it.category = val; });
       var wasCollapsed = collapsedCats[catName];
+      var oldCat = catName;
       delete collapsedCats[catName];
       if (wasCollapsed) collapsedCats[val] = true;
       render();
       try {
         await apiRenameCategory(catName, val);
+        logChange('그룹명 수정', oldCat+' → '+val);
         showToast('그룹명을 수정했어요.');
       } catch(e){
         console.error('그룹명 수정 실패', e);
@@ -727,15 +815,22 @@
   }
 
   function deleteCategory(catName){
+    if (needAdmin()) return;
     var count = items.filter(function(x){ return x.category === catName; }).length;
     confirmModal('그룹 삭제', '"'+catName+'" 그룹과 소속 품목 '+count+'개를 모두 삭제할까요?', '삭제', async function(){
+      var snapList = items.filter(function(x){ return x.category === catName; }).map(function(x){ return Object.assign({}, x); });
+      var snapCnt = {}; snapList.forEach(function(x){ snapCnt[x.id] = counts[x.id] || 0; });
       items.filter(function(x){ return x.category === catName; }).forEach(function(x){ delete counts[x.id]; });
       items = items.filter(function(x){ return x.category !== catName; });
       render();
       try {
         await apiDeleteCategory(catName);
         await persistCounts();
-        showToast('그룹을 삭제했어요.');
+        logChange('그룹 삭제', catName+' (품목 '+snapList.length+'개)');
+        if (window.HC) HC.undoToast('그룹을 삭제했어요.', async function(){
+          try { await restoreItems(snapList, snapCnt); logChange('삭제 되돌리기', catName+' (품목 '+snapList.length+'개)'); showToast('되돌렸어요.'); }
+          catch(e){ showToast('일부만 되돌려졌을 수 있어요. 화면을 새로고침해 확인해주세요.'); }
+        }); else showToast('그룹을 삭제했어요.');
       } catch(e){
         console.error('그룹 삭제 실패', e);
         showToast('삭제에 실패했어요. 인터넷 연결을 확인해주세요.');
@@ -744,12 +839,14 @@
   }
 
   function addCategory(){
+    if (needAdmin()) return;
     promptModal('새 그룹 추가', '보조기 종류(그룹) 이름을 입력해주세요.', '예: Wrist splint', '', '추가', function(catName){
       promptModal('규격 추가', catName+' 그룹의 첫 규격을 입력해주세요. (규격이 없으면 "기본"으로 입력)', '예: S, M, 좌L', '기본', '완료', async function(sz){
         try {
           var created = await apiAddItem(catName, sz, 0);
           items.push(created);
           render();
+          logChange('그룹 추가', catName+' · '+sz);
           showToast('새 그룹을 추가했어요.');
         } catch(e){
           console.error('그룹 추가 실패', e);
@@ -760,11 +857,31 @@
   }
 
   function resetToday(){
-    confirmModal('오늘 카운트 초기화', friendlyDate(todayKey)+' 카운트를 전부 0으로 되돌릴까요? 이 작업은 되돌릴 수 없습니다.', '초기화', async function(){
+    if (needAdmin()) return;
+    confirmModal('오늘 카운트 초기화', friendlyDate(todayKey)+' 카운트를 전부 0으로 되돌릴까요? 초기화 직후 10초 안에는 되돌릴 수 있습니다.', '초기화', async function(){
+      var prev = counts;
       counts = {};
       await persistCounts();
       render();
-      showToast('오늘 카운트를 초기화했어요.');
+      logChange('오늘 카운트 초기화', friendlyDate(todayKey)+' (합계 '+Object.keys(prev).reduce(function(s,k){ return s+(prev[k]||0); },0)+'개)');
+      if (window.HC) HC.undoToast('오늘 카운트를 초기화했어요.', async function(){
+        counts = prev; await persistCounts(); render(); logChange('초기화 되돌리기', friendlyDate(todayKey)); showToast('되돌렸어요.');
+      }); else showToast('오늘 카운트를 초기화했어요.');
+    });
+  }
+
+  function openLoadingModal(title){
+    openModal('<h3>'+title+'</h3><p>불러오는 중...</p><div class="modal-actions"><button class="btn" id="mClose">닫기</button></div>', function(){
+      document.getElementById('mClose').onclick = closeModal;
+    });
+    return modalSeq;
+  }
+  function showLoadError(title, retryFn, err){
+    console.error(title+' 불러오기 실패', err);
+    openModal('<h3>'+title+'</h3><p>기록을 불러오지 못했어요.<br><span style="color:#888;font-size:.85em">'+esc((err && err.message) || '인터넷 연결을 확인해주세요.')+'</span></p>'+
+      '<div class="modal-actions"><button class="btn" id="mClose">닫기</button><button class="btn primary" id="mRetry">다시 시도</button></div>', function(){
+      document.getElementById('mClose').onclick = closeModal;
+      document.getElementById('mRetry').onclick = function(){ retryFn(); };
     });
   }
 
@@ -788,14 +905,22 @@
   }
 
   async function openBiweekStats(){
-    openModal('<h3>2주 단위 통계</h3><p>불러오는 중...</p>', function(){});
-    var keys = await listKeys('counts:', true);
+    var mySeq = openLoadingModal('2주 단위 통계');
+    var keys, datas;
+    try {
+      keys = await listKeysStrict('counts:');
+      datas = await mapLimit(keys, 6, function(k){ return getJSONStrict(k); });
+    } catch(e){
+      if (mySeq === modalSeq) showLoadError('2주 단위 통계', openBiweekStats, e);
+      return;
+    }
+    if (mySeq !== modalSeq) return;   // 그 사이에 닫았으면 그대로 둔다
     var buckets = {};
     for (var i=0;i<keys.length;i++){
       var k = keys[i];
       var dateStr = k.indexOf('counts:')===0 ? k.slice(7) : k;
       var info = biweekBucketInfo(dateStr);
-      var d = await getJSON(k, true, {});
+      var d = datas[i] || {};
       if (!buckets[info.index]) buckets[info.index] = { startStr: info.startStr, endStr: info.endStr, total: 0, byItem: {} };
       var b = buckets[info.index];
       Object.keys(d).forEach(function(id){
@@ -857,11 +982,19 @@
 
   /* ---------- History ---------- */
   async function openHistory(){
-    openModal('<h3>지난 기록</h3><p>불러오는 중...</p>', function(){});
-    var keys = await listKeys('counts:', true);
-    keys = keys.filter(function(k){ return k !== todayKey; });
-    keys.sort().reverse();
-    keys = keys.slice(0, 30);
+    var mySeq = openLoadingModal('지난 기록');
+    var keys, datas;
+    try {
+      keys = await listKeysStrict('counts:');
+      keys = keys.filter(function(k){ return k !== 'counts:'+todayKey && k !== todayKey; });
+      keys.sort().reverse();
+      keys = keys.slice(0, 30);
+      datas = await mapLimit(keys, 6, function(k){ return getJSONStrict(k); });
+    } catch(e){
+      if (mySeq === modalSeq) showLoadError('지난 기록', openHistory, e);
+      return;
+    }
+    if (mySeq !== modalSeq) return;
 
     if (keys.length === 0){
       openModal('<h3>지난 기록</h3><p>아직 지난 기록이 없어요.</p><div class="modal-actions"><button class="btn" id="mClose">닫기</button></div>', function(){
@@ -873,7 +1006,7 @@
     var rows = [];
     for (var i=0;i<keys.length;i++){
       var k = keys[i];
-      var d = await getJSON(k, true, {});
+      var d = datas[i] || {};
       var total = Object.keys(d).reduce(function(s,id){ return s + (d[id]||0); }, 0);
       var dateLabel = k.indexOf('counts:') === 0 ? k.slice(7) : k;
       rows.push({ key:k, date: dateLabel, total: total, data: d });
@@ -940,7 +1073,8 @@
       if (query && filteredItems.length === 0) return;
       anyMatch = true;
 
-      var collapsed = !!collapsedCats[catName];
+      var collapsed = query ? false : !!collapsedCats[catName];   // 검색 중에는 해당 그룹을 자동으로 펼친다
+      var subtotal = catItems.reduce(function(s,it){ return s + (counts[it.id]||0); }, 0);
       var chipChar = catName.trim().charAt(0).toUpperCase();
 
       var itemsHtml = filteredItems.map(function(it){
@@ -950,13 +1084,13 @@
             '<div class="item-main">'+
               '<div class="item-label">'+
                 '<span class="size-badge" style="--accent:'+accent.c+';--accent-tint:'+accent.t+'">'+esc(it.size)+'</span>'+
-                '<button class="icon-btn edit-item" data-id="'+it.id+'" aria-label="수정" title="수정">&#9998;</button>'+
-                '<button class="icon-btn del del-item" data-id="'+it.id+'" aria-label="삭제" title="삭제">&#128465;</button>'+
+                '<button class="icon-btn hc-admin-only edit-item" data-id="'+it.id+'" aria-label="수정" title="수정">&#9998;</button>'+
+                '<button class="icon-btn hc-admin-only del del-item" data-id="'+it.id+'" aria-label="삭제" title="삭제">&#128465;</button>'+
               '</div>'+
               '<div class="counter">'+
-                '<button class="count-btn minus" data-id="'+it.id+'" data-d="-1" aria-label="'+esc(it.size)+' 감소">&minus;</button>'+
+                '<button class="count-btn minus" data-id="'+it.id+'" data-d="-1"'+(loaded?'':' disabled')+' aria-label="'+esc(it.size)+' 감소">&minus;</button>'+
                 '<span class="count-value" id="cv-'+it.id+'">'+c+'</span>'+
-                '<button class="count-btn plus" data-id="'+it.id+'" data-d="1" aria-label="'+esc(it.size)+' 증가">+</button>'+
+                '<button class="count-btn plus" data-id="'+it.id+'" data-d="1"'+(loaded?'':' disabled')+' aria-label="'+esc(it.size)+' 증가">+</button>'+
               '</div>'+
             '</div>'+
           '</div>'
@@ -968,21 +1102,22 @@
           '<div class="category-head">'+
             '<span class="chip">'+esc(chipChar)+'</span>'+
             '<h2>'+esc(catName)+'</h2>'+
+            (collapsed ? '<span class="subtotal" title="이 그룹의 오늘 사용 합계">소계 '+subtotal+'</span>' : '')+
             '<div class="head-actions">'+
-              '<button class="icon-btn edit-cat" data-cat="'+esc(catName)+'" aria-label="그룹명 수정" title="그룹명 수정">&#9998;</button>'+
-              '<button class="icon-btn del del-cat" data-cat="'+esc(catName)+'" aria-label="그룹 삭제" title="그룹 삭제">&#128465;</button>'+
+              '<button class="icon-btn hc-admin-only edit-cat" data-cat="'+esc(catName)+'" aria-label="그룹명 수정" title="그룹명 수정">&#9998;</button>'+
+              '<button class="icon-btn hc-admin-only del del-cat" data-cat="'+esc(catName)+'" aria-label="그룹 삭제" title="그룹 삭제">&#128465;</button>'+
               '<button class="icon-btn collapse-btn" data-cat="'+esc(catName)+'" aria-label="접기/펼치기" title="접기/펼치기">&#9660;</button>'+
             '</div>'+
           '</div>'+
           '<div class="items">'+itemsHtml+
-            '<div class="add-item-row"><button class="add-item-btn" data-cat="'+esc(catName)+'">+ 규격 추가</button></div>'+
+            '<div class="add-item-row hc-admin-only"><button class="add-item-btn" data-cat="'+esc(catName)+'">+ 규격 추가</button></div>'+
           '</div>'+
         '</section>'
       );
     });
 
     if (!query){
-      htmlParts.push('<button class="add-category-card" id="addCatBtn">+ 새 그룹 추가</button>');
+      htmlParts.push('<button class="add-category-card hc-admin-only" id="addCatBtn">+ 새 그룹 추가</button>');
     }
 
     if (query && !anyMatch){
@@ -1031,10 +1166,10 @@
     if (t !== todayKey){
       todayKey = t;
       document.getElementById('todayLabel').textContent = friendlyDate(todayKey);
-      getJSON('counts:'+todayKey, true, {}).then(function(c){
+      getJSONStrict('counts:'+todayKey).then(function(c){
         counts = c || {};
         render();
-      });
+      }).catch(function(e){ console.error('날짜 변경 후 불러오기 실패', e); });
     }
   }
 
@@ -1048,9 +1183,10 @@
       if (loadedItems && loadedItems.length){
         items = loadedItems;
       }
-      var loadedCounts = await getJSON('counts:'+todayKey, true, {});
+      var loadedCounts = await getJSONStrict('counts:'+todayKey);
       counts = loadedCounts || {};
       render();
+      if (window.HC) HC.sync.touch();
     } catch(e){
       console.error('자동 새로고침 실패', e);
     } finally {
@@ -1058,52 +1194,79 @@
     }
   }
 
+  function showLoadFailure(err){
+    loaded = false;
+    updateTotalBadge();
+    document.getElementById('categoryList').innerHTML =
+      '<div class="load-fail"><b>데이터를 불러오지 못했어요.</b><br>인터넷 연결을 확인한 뒤 다시 시도해 주세요.<br>' +
+      '<span style="font-size:.85em;color:#999">'+esc((err && err.message) || '')+'</span><br>' +
+      '<button class="btn primary" id="loadRetry">다시 시도</button></div>';
+    document.getElementById('loadRetry').onclick = bootstrap;
+  }
+
+  // 품목과 오늘 카운트를 불러온다. 전부 성공해야 +/- 버튼이 켜진다.
+  async function bootstrap(){
+    loaded = false;
+    updateTotalBadge();
+    document.getElementById('categoryList').innerHTML = '<div class="loading-wrap">불러오는 중...</div>';
+    try {
+      var loadedItems = await apiGetItems();
+      if (!loadedItems || !loadedItems.length){
+        items = [];
+        var defaults = buildDefaultItems();
+        var failed = [];
+        for (var di = 0; di < defaults.length; di++){
+          var d = defaults[di];
+          try {
+            var created = await apiAddItem(d.category, d.size, 0);
+            items.push(created);
+          } catch(e){
+            console.error('기본 품목 생성 실패', d, e);
+            failed.push(d);
+          }
+        }
+        if (failed.length){
+          var stillFailed = [];
+          for (var fi = 0; fi < failed.length; fi++){
+            var fd = failed[fi];
+            try {
+              var created2 = await apiAddItem(fd.category, fd.size, 0);
+              items.push(created2);
+            } catch(e2){
+              stillFailed.push(fd);
+            }
+          }
+          if (stillFailed.length){
+            showToast(stillFailed.length+'개 품목을 만들지 못했어요. 새로고침 후 다시 시도해주세요.');
+          }
+        }
+      } else {
+        items = loadedItems;
+      }
+
+      counts = await getJSONStrict('counts:'+todayKey);
+    } catch(e){
+      showLoadFailure(e);
+      return;
+    }
+    loaded = true;
+    if (window.HC) HC.sync.touch();
+    render();
+  }
+
   async function init(){
     todayKey = todayStr();
     document.getElementById('todayLabel').textContent = friendlyDate(todayKey);
+    if (window.HC){ HC.mountSync(); HC.mountAdminButton(); }
 
-    var loadedItems = await apiGetItems();
-    if (!loadedItems || !loadedItems.length){
-      items = [];
-      var defaults = buildDefaultItems();
-      var failed = [];
-      for (var di = 0; di < defaults.length; di++){
-        var d = defaults[di];
-        try {
-          var created = await apiAddItem(d.category, d.size, 0);
-          items.push(created);
-        } catch(e){
-          console.error('기본 품목 생성 실패', d, e);
-          failed.push(d);
-        }
-      }
-      if (failed.length){
-        var stillFailed = [];
-        for (var fi = 0; fi < failed.length; fi++){
-          var fd = failed[fi];
-          try {
-            var created2 = await apiAddItem(fd.category, fd.size, 0);
-            items.push(created2);
-          } catch(e2){
-            stillFailed.push(fd);
-          }
-        }
-        if (stillFailed.length){
-          showToast(stillFailed.length+'개 품목을 만들지 못했어요. 새로고침 후 다시 시도해주세요.');
-        }
-      }
-    } else {
-      items = loadedItems;
-    }
-
-    counts = await getJSON('counts:'+todayKey, true, {});
-
-    render();
-
-    document.getElementById('searchInput').addEventListener('input', render);
+    var si = document.getElementById('searchInput'), sc = document.getElementById('searchClear');
+    si.addEventListener('input', function(){ sc.style.display = si.value ? '' : 'none'; render(); });
+    sc.addEventListener('click', function(){ si.value = ''; sc.style.display = 'none'; render(); si.focus(); });
     document.getElementById('resetBtn').addEventListener('click', resetToday);
     document.getElementById('historyBtn').addEventListener('click', openHistory);
     document.getElementById('biweekBtn').addEventListener('click', openBiweekStats);
+    document.getElementById('logBtn').addEventListener('click', function(){ if (window.HC) HC.showLog(); });
+    document.getElementById('fixBtn').addEventListener('click', normalizeSizes);
     document.getElementById('expandAllBtn').addEventListener('click', function(){
       collapsedCats = {}; render();
     });
@@ -1112,10 +1275,29 @@
       render();
     });
 
+    await bootstrap();
+
     setInterval(checkDateRollover, 60000);
-    setInterval(refreshFromServer, 30000);
+    setInterval(function(){ if (loaded) refreshFromServer(); }, 30000);
     document.addEventListener('visibilitychange', function(){
-      if (document.visibilityState === 'visible') refreshFromServer();
+      if (document.visibilityState === 'visible' && loaded) refreshFromServer();
+    });
+  }
+
+  // 관리자 전용: "좌 S" 처럼 띄어 쓴 규격을 "좌S" 형식으로 통일(품목 id·카운트 기록은 그대로)
+  async function normalizeSizes(){
+    if (needAdmin()) return;
+    var targets = items.filter(function(it){ return /^(좌|우)\s+\S+$/.test(it.size); });
+    if (!targets.length){ showToast('통일할 규격이 없어요. 이미 정리되어 있어요.'); return; }
+    confirmModal('규격 표기 정리', '"좌 S" → "좌S" 처럼 띄어쓰기를 없애 '+targets.length+'개 규격의 표기를 통일할까요? (카운트 기록은 그대로 유지됩니다)', '정리', async function(){
+      var ok = 0;
+      for (var i = 0; i < targets.length; i++){
+        var it = targets[i], ns = it.size.replace(/\s+/g, '');
+        try { await apiUpdateItem(it.id, { size: ns }); it.size = ns; ok++; } catch(e){ console.error(e); }
+      }
+      render();
+      logChange('규격 표기 정리', ok+'/'+targets.length+'개 (예: 좌 S → 좌S)');
+      showToast(ok+'개 정리했어요.' + (ok < targets.length ? ' 일부는 실패했어요. 다시 시도해 주세요.' : ''));
     });
   }
 
