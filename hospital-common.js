@@ -10,6 +10,8 @@
   /* ===== 설정 ===== */
   // 직원 접속 PIN의 SHA-256 값. 비어 있으면 접속 잠금은 꺼져 있다.
   // 만드는 법: 브라우저 콘솔에서  await HC.sha256('여기에PIN')  → 나온 값을 아래에 붙여넣기
+  // 관리자 확인(삭제·초기화·편집 시 PIN) 사용 여부. false = 끔 (누구나 바로 가능, 되돌리기·변경 이력은 계속 동작)
+  var ADMIN_GATE = false;
   var STAFF_PIN_HASH = '';
   var STAFF_PIN_SALT = 'cheonan-bone-2026:';
   var STAFF_IDLE_MIN = 60;      // 이 시간 동안 조작이 없으면 다시 잠김
@@ -128,7 +130,7 @@
 
   /* ===== 관리자 모드 ===== */
   function adminUntil() { return parseInt(ss('hc_admin_until') || '0', 10); }
-  HC.isAdmin = function () { return adminUntil() > Date.now(); };
+  HC.isAdmin = function () { return !ADMIN_GATE || adminUntil() > Date.now(); };
   HC.adminName = function () { return ls('hc_admin_name') || ''; };
   function applyAdminClass() {
     var on = HC.isAdmin();
@@ -180,6 +182,7 @@
   HC.mountAdminButton = function (opts) {
     opts = opts || {};
     function mount() {
+      if (!ADMIN_GATE) { applyAdminClass(); return; }
       if (document.getElementById('hc-adminbtn')) return;
       var b = document.createElement('button'); b.id = 'hc-adminbtn'; b.type = 'button'; b.className = 'hc-adminbtn';
       b.onclick = function () { if (HC.isAdmin()) HC.adminOff(); else HC.requireAdmin(); };
