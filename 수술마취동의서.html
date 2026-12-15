@@ -1204,7 +1204,7 @@ sbSelectRegion('full', false);
     <div class="frow"><label>환자명</label><input id="pp_ptName" placeholder="홍길동" autocomplete="off"></div>
     <div class="frow"><label>차트번호</label><input id="pp_chartNo" placeholder="차트번호" autocomplete="off"></div>
     <div class="frow"><label>생년월일</label><input id="pp_dob" type="date"></div>
-    <div class="frow"><label>수술명</label><input id="pp_surgName" placeholder="수술명" autocomplete="off"></div>
+    <div class="frow"><label>수술명</label><input id="pp_surgName" placeholder="수술명 (목록에서 선택)" autocomplete="off" list="pp_surgList"><datalist id="pp_surgList"></datalist></div>
     <div class="frow"><label>진단명</label><input id="pp_diagnosis" placeholder="진단명" autocomplete="off"></div>
     <input type="hidden" id="surgDate">
     <div id="ptStatus"></div>
@@ -2242,6 +2242,11 @@ sbSelectRegion('full', false);
   loadDocs(); renderDocs(); renderCond(); renderSigs(); setToday();
   loadLinked(false);   /* 비급여 앱에서 넘어온 정보가 있으면 자동 채움 */
   if (window.HC) { HC.mountSync(); HC.mountAdminButton(); }
+  if (window.HC) {
+    var dl = document.getElementById('pp_surgList'), sn = document.getElementById('pp_surgName');
+    if (dl) dl.innerHTML = HC.SURGERY_STD.map(function (x) { return '<option value="' + x.replace(/"/g, '&quot;') + '">'; }).join('');
+    if (sn) sn.addEventListener('change', function () { var c = HC.canonSurgery(sn.value.trim()); if (c !== sn.value) { sn.value = c; sn.dispatchEvent(new Event('input', { bubbles: true })); } });
+  }
   updateStorageBadge();
 
   /* ========================================================

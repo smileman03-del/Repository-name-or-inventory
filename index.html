@@ -925,7 +925,7 @@
     var keys, datas;
     try {
       keys = await listKeysStrict('counts:');
-      datas = await mapLimit(keys, 10, function(k){ return getJSONCached(k); });
+      datas = await mapLimit(keys, 24, function(k){ return getJSONCached(k); });
     } catch(e){
       if (mySeq === modalSeq) showLoadError('2주 단위 통계', openBiweekStats, e);
       return;
@@ -1005,7 +1005,7 @@
       keys = keys.filter(function(k){ return k !== 'counts:'+todayKey && k !== todayKey; });
       keys.sort().reverse();
       keys = keys.slice(0, 30);
-      datas = await mapLimit(keys, 10, function(k){ return getJSONCached(k); });
+      datas = await mapLimit(keys, 24, function(k){ return getJSONCached(k); });
     } catch(e){
       if (mySeq === modalSeq) showLoadError('지난 기록', openHistory, e);
       return;
