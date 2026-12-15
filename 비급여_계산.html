@@ -652,6 +652,7 @@ function adminView() {
 function renderAdminList(b) {
   b.innerHTML = "";
   b.appendChild(el('<div class="btn p" data-a="newitem">＋ 새 항목 추가</div>'));
+  b.appendChild(el('<div class="btn g" data-a="pinchange" style="margin-top:9px">🔑 관리자 PIN 변경</div>'));
   if (S.msg) b.appendChild(el('<div style="font-size:12.5px;font-weight:600;color:var(--acc);margin-top:12px">' + esc(S.msg) + "</div>"));
   var q = S.aq.trim().toLowerCase();
   var res = CAT.filter(function (i) { return !q || (i.n + " " + i.e + " " + i.c + " " + i.g).toLowerCase().indexOf(q) >= 0; }).slice(0, 80);
@@ -740,6 +741,38 @@ var actions = {
       return;
     }
     S.msg = ""; S.aq = S.aq || ""; S.screen = "admin";
+  },
+  pinchange: function () {
+    if (!window.HC) { alert("PIN 변경 화면을 열 수 없습니다."); return false; }
+    HC.modal('<h3>🔑 관리자 PIN 변경</h3><p>현재 PIN을 확인한 뒤 새 PIN으로 바꿉니다. 새 PIN은 4자리 이상으로 정해 주세요.</p>' +
+      '<input id="pcOld" type="password" autocomplete="off" placeholder="현재 PIN">' +
+      '<input id="pcNew" type="password" autocomplete="off" placeholder="새 PIN (4자리 이상)">' +
+      '<input id="pcNew2" type="password" autocomplete="off" placeholder="새 PIN 한 번 더">' +
+      '<div class="hc-err" id="pcErr"></div>' +
+      '<div class="hc-row"><button class="hc-btn" id="pcC">취소</button><button class="hc-btn pri" id="pcOk">변경</button></div>',
+      function (d) {
+        var er = d.querySelector("#pcErr"), ok = d.querySelector("#pcOk");
+        d.querySelector("#pcC").onclick = function () { d.remove(); };
+        var go = function () {
+          var o = d.querySelector("#pcOld").value.trim(), n = d.querySelector("#pcNew").value.trim(), n2 = d.querySelector("#pcNew2").value.trim();
+          if (!o) { er.textContent = "현재 PIN을 입력해 주세요."; return; }
+          if (n.length < 4) { er.textContent = "새 PIN은 4자리 이상이어야 합니다."; return; }
+          if (n !== n2) { er.textContent = "새 PIN 두 칸이 서로 다릅니다."; return; }
+          if (n === o) { er.textContent = "현재 PIN과 다른 번호로 정해 주세요."; return; }
+          ok.disabled = true; er.textContent = "변경 중...";
+          api("changePin", { pin: o, newPin: n }).then(function () {
+            S.pin = n; try { HC.log("비급여 계산", "관리자 PIN 변경", "(번호는 기록하지 않음)"); } catch (e) {}
+            d.remove(); HC.toast("관리자 PIN을 변경했습니다. 다음부터 새 PIN으로 들어가 주세요.");
+          }).catch(function (e) {
+            ok.disabled = false;
+            var m = String((e && e.message) || e || "");
+            er.textContent = /unknown|알 수 없|지원/i.test(m) ? "서버에 PIN 변경 기능이 아직 없습니다. 서버 코드 추가가 필요합니다." : "현재 PIN이 맞지 않거나 연결에 실패했습니다.";
+          });
+        };
+        ok.onclick = go;
+        d.querySelector("#pcNew2").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+      });
+    return false;
   },
   newitem: function () {
     S.form = { s: "치료재료대", g: "", n: "", e: "", c: "", code2: "", p: "", lo: "", hi: "", note: "", orig: "" };
@@ -915,7 +948,7 @@ var actions = {
 };
 
 /* 관리자 PIN이 필요한 동작: 편집 모드·세트 수정/삭제/새로 만들기 */
-var ADMIN_ACTIONS = { edit: 1, editset: 1, delset: 1, newset: 1, saveset2: 1, delitem: 1 };
+var ADMIN_ACTIONS = { pinchange: 1, edit: 1, editset: 1, delset: 1, newset: 1, saveset2: 1, delitem: 1 };
 document.addEventListener("click", function (ev) {
   var t = ev.target.closest("[data-a]"); if (!t) return;
   var a0 = t.getAttribute("data-a");
