@@ -334,7 +334,7 @@
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
 #cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
+@media(max-width:1280px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}}
 </style>
 <div id="cnav"><span class="cn-brand">🏥 천안본정형외과</span><div class="cn-steps" id="cnavSteps"></div></div>
@@ -584,7 +584,23 @@
   }
   async function listKeysStrict(prefix){
     var res = await window.storage.list(prefix, true);
-    return (res && res.keys) ? res.keys : [];
+    var ks = (res && res.keys) ? res.keys : [];
+    // 시트에 같은 날짜 줄이 두 번 들어 있어도 한 번만 보이게 정리
+    var seen = {}; return ks.filter(function(k){ if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+  /* 3일 이상 지난 날짜는 다시 바뀔 일이 거의 없어서 이 기기에 저장해 두고 재사용 (2주 통계·지난 기록이 빨라짐) */
+  async function getJSONCached(key){
+    var ds = key.indexOf('counts:') === 0 ? key.slice(7) : key;
+    var old = false;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ds)){
+      var diff = (Date.now() - new Date(ds + 'T00:00:00').getTime()) / 86400000;
+      old = diff >= 3;
+    }
+    var ck = 'cntCache:' + key;
+    if (old){ try { var c = localStorage.getItem(ck); if (c) return JSON.parse(c); } catch(e){} }
+    var v = await getJSONStrict(key);
+    if (old){ try { localStorage.setItem(ck, JSON.stringify(v)); } catch(e){} }
+    return v;
   }
   async function mapLimit(arr, limit, fn){
     var out = new Array(arr.length), next = 0;
@@ -909,7 +925,7 @@
     var keys, datas;
     try {
       keys = await listKeysStrict('counts:');
-      datas = await mapLimit(keys, 6, function(k){ return getJSONStrict(k); });
+      datas = await mapLimit(keys, 10, function(k){ return getJSONCached(k); });
     } catch(e){
       if (mySeq === modalSeq) showLoadError('2주 단위 통계', openBiweekStats, e);
       return;
@@ -989,7 +1005,7 @@
       keys = keys.filter(function(k){ return k !== 'counts:'+todayKey && k !== todayKey; });
       keys.sort().reverse();
       keys = keys.slice(0, 30);
-      datas = await mapLimit(keys, 6, function(k){ return getJSONStrict(k); });
+      datas = await mapLimit(keys, 10, function(k){ return getJSONCached(k); });
     } catch(e){
       if (mySeq === modalSeq) showLoadError('지난 기록', openHistory, e);
       return;

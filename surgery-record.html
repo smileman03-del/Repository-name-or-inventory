@@ -253,7 +253,7 @@ tr.drag-over-bottom td{box-shadow:inset 0 -2px 0 var(--accent);}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
 #cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
+@media(max-width:1280px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}body{padding-top:0!important}#bar{top:0!important}}
 </style>
 <div id="cnav">
@@ -1186,6 +1186,28 @@ const DEFAULT_SPECIAL_OPTS = {
       specialOpts = (rS && rS.value) ? JSON.parse(rS.value) : null;
     }catch(e){ specialOpts = null; }
     if(!specialOpts){ specialOpts = deepClone(DEFAULT_SPECIAL_OPTS); await persistSpecialOpts(); }
+    // 마이그레이션(한 번만 자동 적용): 'Capal Tunnel Release Local'(CTR_LOCAL)을 CTR로 합치고, 품목 오타를 바로잡음
+    {
+      let mig = false;
+      if(surgeryTypes.some(t=>t.code==='CTR_LOCAL')){
+        surgeryTypes = surgeryTypes.filter(t=>t.code!=='CTR_LOCAL');
+        if(!surgeryTypes.some(t=>t.code==='CTR')) surgeryTypes.push({code:'CTR', label:'CTR · 수근관감압술'});
+        await persistTypes(); mig = true;
+      }
+      Object.keys(catalog).forEach(cn=>catalog[cn].forEach(it=>{
+        if(Array.isArray(it.presets) && it.presets.indexOf('CTR_LOCAL') !== -1){
+          it.presets = it.presets.filter(p=>p!=='CTR_LOCAL');
+          if(it.presets.indexOf('CTR') === -1) it.presets.push('CTR');
+          mig = true;
+        }
+        if(window.HC){
+          const n2 = HC.fixTypos(it.name), s2 = HC.fixTypos(it.spec||'');
+          if(n2 !== it.name){ it.name = n2; mig = true; }
+          if(s2 !== (it.spec||'')){ it.spec = s2; mig = true; }
+        }
+      }));
+      if(mig){ await persistCatalog(); if(window.HC) HC.log('수술기록지','자동 정리','CTR 중복 병합·오타 정정'); }
+    }
     // 마이그레이션: "마취과-의약품" 카테고리를 "수술실-의약품"으로 병합 (과거에 저장된 데이터 대응)
     if(catalog['마취과-의약품']){
       catalog['수술실-의약품'] = (catalog['수술실-의약품']||[]).concat(catalog['마취과-의약품']);
@@ -1849,6 +1871,7 @@ const DEFAULT_SPECIAL_OPTS = {
     const jsonStr = JSON.stringify(data);
     const res = await window.storage.set(key, jsonStr, false);
     if(!res) throw new Error('no result');
+    if(window.HC) HC.sync.ok();
     if(window._cloudEnabled && window._gasUrl){
       try {
         await cloudSave(key, jsonStr);
@@ -2304,7 +2327,7 @@ const DEFAULT_SPECIAL_OPTS = {
       div.className = 'rec-item';
       div.innerHTML = `
         <div class="info">
-          <b>${d.p_name||'(이름없음)'} · ${d.s_name||'(수술명없음)'} ${d.s_type?('<span class="preset-tag">'+d.s_type+'</span>'):''}</b>
+          <b>${d.p_name||'(이름없음)'} · ${d.s_name||'(수술명없음)'} ${d.s_type?('<span class="preset-tag">'+(d.s_type==='CTR_LOCAL'?'CTR':d.s_type)+'</span>'):''}</b>
           <div>${d.p_no||''} ${d.s_date?(' · '+d.s_date):''} ${d.s_side?(' · '+d.s_side):''} · 사용품목 ${(d.rows||[]).length}건</div>
         </div>
         <div class="btns"><button class="view">보기</button><button class="del">삭제</button></div>`;
@@ -2327,7 +2350,7 @@ const DEFAULT_SPECIAL_OPTS = {
     document.getElementById('s_diagnosis').value = d.s_diagnosis||'';
     if(d.bg_setname) document.getElementById('bg_setname').value = d.bg_setname;
     if(d.bg_memo) document.getElementById('bg_memo').value = d.bg_memo;
-    sType.value = d.s_type||'';
+    sType.value = (d.s_type==='CTR_LOCAL' ? 'CTR' : d.s_type)||'';
     autoCheckedIds.clear();
     document.getElementById('s_surgeon').value = d.s_surgeon||'김진일';
     document.getElementById('s_pa').value = d.s_pa||'조영훈';
@@ -3069,7 +3092,7 @@ const DEFAULT_SPECIAL_OPTS = {
   }
 
   async function init(){
-    if(window.HC){ HC.mountSync(); HC.mountAdminButton(); }
+    if(window.HC){ HC.mountSync(); HC.mountAdminButton(); HC.autoClear(['#searchInput','#catSearch','#manageSearch']); }
     updateDocMeta();
     await loadState();
     await ensurePackItemsInCatalog();

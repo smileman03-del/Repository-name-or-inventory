@@ -469,7 +469,7 @@ body.wide .in-fields label{font-size:15px}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
 #cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
+@media(max-width:1280px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}}
 </style>
 <div id="cnav"><span class="cn-brand">🏥 천안본정형외과</span><div class="cn-steps" id="cnavSteps"></div></div>
@@ -793,7 +793,19 @@ function dashboardListHtml(){
     .filter(i=> !STATE.onlyLow || isLow(i))
     .filter(i=> !STATE.search || i.name.includes(STATE.search) || i.spec.includes(STATE.search));
   return list.length===0 ? `<div class="empty-state"><div class="glyph">📦</div>조건에 맞는 품목이 없어요</div>` :
-    list.map(i=>`
+    (()=>{
+      // 분류별 묶음 + 소계(품목 수 · 부족 수). 한 분류만 볼 때도 같은 형식으로 보여줌
+      const sorted = list.slice().sort((a,b)=> (a.dept+'|'+a.cat).localeCompare(b.dept+'|'+b.cat, 'ko'));
+      const sub = {};
+      sorted.forEach(i=>{ const k=i.dept+'|'+i.cat; (sub[k]=sub[k]||{n:0,low:0,unset:0}); sub[k].n++; if(isLow(i)) sub[k].low++; if(itemState(i)==='unset') sub[k].unset++; });
+      let prev = null;
+      return sorted.map(i=>{
+        const k = i.dept+'|'+i.cat, s = sub[k];
+        const head = (k!==prev) ? `<div class="grp-head" style="display:flex;justify-content:space-between;gap:8px;padding:10px 2px 4px;font-weight:700;font-size:13px;color:var(--ink,#234);border-bottom:1px solid #e4e9e6;">
+          <span>${STATE.dept==='전체' ? esc(i.dept)+' · ' : ''}${esc(i.cat)}</span>
+          <span style="font-weight:600;color:#667;">소계 ${s.n}개${s.low?` · 부족 ${s.low}`:''}${s.unset?` · 미설정 ${s.unset}`:''}</span></div>` : '';
+        prev = k;
+        return head + `
     <div class="item-row ${itemState(i)==='unset'?'unset':(isLow(i)?'low':'ok')}">
       <div class="item-main">
         <div class="item-name">${esc(i.name)}</div>
@@ -809,7 +821,9 @@ function dashboardListHtml(){
       </div>
       <button type="button" class="btn-in" data-in-id="${esc(String(i.id))}">＋ 입고</button>
     </div>
-  `).join('');
+  `;
+      }).join('');
+    })();
 }
 function renderDashboard(main){
   const scope = itemsForDept(STATE.dept);
@@ -1658,7 +1672,7 @@ document.addEventListener('click', e=>{
 })();
 
 // ---------- init ----------
-if(window.HC){ HC.mountSync(); HC.mountAdminButton(); }
+if(window.HC){ HC.mountSync(); HC.mountAdminButton(); HC.autoClear(['#searchInput']); }
 loadAll();
 </script>
 <script>(function(){var c=document.querySelector('.fs-ctl'),n=document.getElementById('cnav');if(!c||!n)return;var s=document.createElement('style');s.textContent='#cnav .fs-ctl{display:flex!important;margin-left:6px;padding:1px 3px 1px 8px;font-size:11px;background:rgba(255,255,255,.15);border:0;color:#fff;flex-shrink:0;white-space:nowrap;border-radius:100px;gap:3px}#cnav .fs-ctl span,#cnav .fs-ctl label{color:#fff;font-size:11px}#cnav .fs-ctl button{width:26px;height:22px;font-size:11px;background:#fff;color:#1a3a5c;border:0;border-radius:100px;padding:0}';document.head.appendChild(s);n.appendChild(c);})();</script></body>

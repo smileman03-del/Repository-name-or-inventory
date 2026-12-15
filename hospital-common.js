@@ -10,8 +10,8 @@
   /* ===== 설정 ===== */
   // 직원 접속 PIN의 SHA-256 값. 비어 있으면 접속 잠금은 꺼져 있다.
   // 만드는 법: 브라우저 콘솔에서  await HC.sha256('여기에PIN')  → 나온 값을 아래에 붙여넣기
-  // 관리자 확인(삭제·초기화·편집 시 PIN) 사용 여부. false = 끔 (누구나 바로 가능, 되돌리기·변경 이력은 계속 동작)
-  var ADMIN_GATE = false;
+  // 관리자 확인(삭제·초기화·편집 시 PIN) 사용 여부. false = 끔 (누구나 바로 가능, 되돌리기·변경 이력은 계속 동작) / true = 켬
+  var ADMIN_GATE = true;
   var STAFF_PIN_HASH = '';
   var STAFF_PIN_SALT = 'cheonan-bone-2026:';
   var STAFF_IDLE_MIN = 60;      // 이 시간 동안 조작이 없으면 다시 잠김
@@ -50,6 +50,9 @@
     '.hc-toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:100002;background:#222;color:#fff;padding:11px 14px;border-radius:10px;font-size:14px;display:flex;gap:12px;align-items:center;max-width:92vw;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif}' +
     '.hc-toast button{background:#ffd54a;color:#222;border:0;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer}' +
     'body:not(.hc-admin) .hc-admin-only{display:none!important}' +
+    '.hc-clr-wrap{position:relative;display:block;flex:1 1 auto;min-width:0}.hc-clr-wrap>input{padding-right:34px!important}' +
+    '.hc-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:#d6dbe0;color:#334;font-size:15px;line-height:26px;padding:0;cursor:pointer;display:none}' +
+    '.hc-clr.on{display:block}' +
     '.hc-adminbtn{position:fixed;right:8px;bottom:8px;z-index:9991;background:#fff;color:#1a3a5c;border:1.5px solid #1a3a5c;border-radius:16px;font-size:12px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
     'body.hc-admin .hc-adminbtn{background:#1a3a5c;color:#fff}' +
     '.hc-log{font-size:13px;border-bottom:1px dashed #ccd3da;padding:7px 2px;line-height:1.45}.hc-log b{color:#1a3a5c}.hc-log small{color:#6b7783}' +
@@ -290,11 +293,12 @@
     [/Capal\s*Tunnel/gi, 'Carpal Tunnel'], [/Carpaltunnel/gi, 'Carpal Tunnel'],
     [/Sthetohoscope/gi, 'Stethoscope'], [/Extention/gi, 'Extension'], [/Volune/gi, 'Volume'],
     [/Cahte/g, 'Cathe'], [/skin\s*stepler/gi, 'skin stapler'],
+    [/Releasa/gi, 'Release'], [/\bcurev\b/gi, 'curve'], [/Kenny\s*Howerd/gi, 'Kenny Howard'],
     [/가아제/g, '가제'], [/배드\s*커버/g, '베드커버'],
     [/(좌|우)\s+(XXL|XL|S|M|L)(?![A-Za-z])/g, '$1$2']
   ];
   // 뜻이 애매해서 자동으로 고치지 않고 "확인 필요"로만 알려주는 표기들
-  HC.TYPO_CHECK = [/Hallux\s*Lift/i, /Kenny\s*Howerd/i, /Bon\s*Gips|BonGips/i, /JS-?Tap(?!e)/i];
+  HC.TYPO_CHECK = [/Hallux\s*Lift/i, /Bon\s*Gips|BonGips/i, /JS-?Tap(?!e)/i];
   HC.fixTypos = function (s) {
     var o = String(s == null ? '' : s);
     HC.TYPO_MAP.forEach(function (p) { o = o.replace(p[0], p[1]); });
@@ -302,7 +306,32 @@
   };
   HC.needsCheck = function (s) { s = String(s || ''); return HC.TYPO_CHECK.some(function (r) { return r.test(s); }); };
 
-  /* ===== 네트워크 도우미: 시간 제한 + 재시도 ===== */
+  /* ===== 검색창 지우기(×) 버튼: 선택자에 맞는 입력창에 자동으로 붙임 (다시 그려져도 유지) ===== */
+  HC.autoClear = function (selectors) {
+    var sel = Array.isArray(selectors) ? selectors.join(',') : selectors;
+    function attach() {
+      document.querySelectorAll(sel).forEach(function (inp) {
+        if (inp.dataset.hcClr || inp.tagName !== 'INPUT') return;
+        inp.dataset.hcClr = '1';
+        var w = document.createElement('span'); w.className = 'hc-clr-wrap';
+        inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'hc-clr'; b.setAttribute('aria-label', '검색어 지우기'); b.textContent = '×';
+        w.appendChild(b);
+        var upd = function () { b.classList.toggle('on', !!inp.value); };
+        inp.addEventListener('input', upd);
+        b.addEventListener('click', function () {
+          inp.value = ''; upd();
+          inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('compositionend', { bubbles: true }));
+          inp.focus();
+        });
+        upd();
+      });
+    }
+    function start() { attach(); new MutationObserver(attach).observe(document.body, { childList: true, subtree: true }); }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  };
+
+  /* ===== 네트워크 도우미: 시간 제한 + 재시도 ====== */
   HC.fetchJSON = async function (url, opts, cfg) {
     cfg = cfg || {}; var timeout = cfg.timeout || 15000, tries = cfg.tries || 1, last;
     for (var i = 0; i < tries; i++) {

@@ -209,7 +209,7 @@ input.ul{border:0;border-bottom:.25mm solid #000}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
 #cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-@media(max-width:900px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
+@media(max-width:1280px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}body{padding-top:0!important}#bar{top:0!important}}
 </style>
 <div id="cnav">
@@ -1142,6 +1142,7 @@ function saveRecord(){
   var json=JSON.stringify(d);
   store.set('anes:rec:'+key,json);
   state.savedAt=d.savedAt;state.key=key;state.dirty=false;updateStamp();setStatus();
+  if(window.HC)HC.sync.ok();
   var s=getSettings();
   if(!s.gasUrl){toast('이 기기에 저장했습니다. (구글시트 주소가 없어 시트에는 올리지 않았어요 — 설정에서 입력)','');return Promise.resolve(true)}
   if(json.length>45000){toast('기록이 너무 커서 시트에 올릴 수 없습니다 (기기에는 저장됨)','err');return Promise.resolve(true)}
@@ -1208,11 +1209,22 @@ function openList(){
   m.$('#bDelSel').addEventListener('click',function(){
     var keys=Array.from(m.el.querySelectorAll('.rec-chk:checked')).map(function(c){return c.dataset.key;});
     if(!keys.length)return;
+    var doDel=function(){
     confirmM(keys.length+'개 기록을 삭제하시겠습니까?','삭제').then(function(y){
       if(!y)return;
+      var snaps=keys.map(function(k){return [k,store.get('anes:rec:'+k)]});
+      if(window.HC){
+        HC.log('마취기록지','저장 기록 삭제',keys.length+'건 (환자 정보는 이력에 남기지 않음)');
+        HC.undoToast('기록 '+keys.length+'개를 삭제했어요.',function(){
+          snaps.forEach(function(p){if(p[1]){store.set('anes:rec:'+p[0],p[1]);pendAdd('pend',p[0]);}});
+          HC.log('마취기록지','삭제 되돌리기',keys.length+'건');HC.toast('되돌렸어요. (시트에는 연결되면 자동으로 다시 올라갑니다)');render();
+        });
+      }
       keys.forEach(function(k){store.del('anes:rec:'+k);pendDel('pend',k);delete map[k];if(s.gasUrl)cloud('delete',{key:k}).catch(function(er){pendAdd('pendDel',k);});});
       toast(keys.length+'개 기록을 삭제했습니다','ok');render();
     });
+    };
+    if(window.HC)HC.requireAdmin(doDel);else doDel();
   });
   m.el.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
