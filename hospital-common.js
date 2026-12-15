@@ -49,6 +49,8 @@
     '.hc-bar #fsBox{position:static!important;box-shadow:none!important;margin:0!important}' +
     'body.hc-has-bar{padding-bottom:56px!important}' +
     '.hc-sync{display:flex;gap:8px;align-items:center;color:#3f4b58;font-size:12.5px;font-weight:500;background:none;padding:0;border:0;cursor:default;user-select:none}' +
+    '#cnav .hc-sync{order:8;margin-left:auto!important;color:#fff;font-size:11.5px;white-space:nowrap;flex-shrink:0}#cnav .hc-sync.fail{color:#ffd2cc}#cnav .hc-sync button{min-height:24px;font-size:11px;padding:0 8px}' +
+    '#cnav #fsBox,#cnav .fs-ctl{order:9;margin-left:8px!important}' +
     '.hc-sync.fail{color:#b03a2e;font-weight:700}.hc-sync button{background:#fff;color:#b03a2e;border:1.5px solid #b03a2e;border-radius:8px;min-height:32px;padding:2px 12px;font-size:12.5px;font-weight:700;cursor:pointer}' +
     '.hc-toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:100002;background:#222;color:#fff;padding:11px 14px;border-radius:10px;font-size:14px;display:flex;gap:12px;align-items:center;max-width:92vw;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif}' +
     '.hc-toast button{background:#ffd54a;color:#222;border:0;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer}' +
@@ -148,7 +150,7 @@
   }
   function barSlot(side) { var b = hcBar(); return b ? b.querySelector(side === 'l' ? '#hc-bar-l' : '#hc-bar-r') : null; }
   // 글씨 크기 상자(#fsBox)가 떠 있는 앱은 하단 바 왼쪽으로 옮김
-  function moveFsBox() { var f = document.getElementById('fsBox'), s = document.getElementById('hc-bar-l'); if (f && s && f.parentNode !== s) s.insertBefore(f, s.firstChild); }
+  function moveFsBox() { var f = document.getElementById('fsBox'), n = document.getElementById('cnav'); if (f && n && f.parentNode !== n) n.appendChild(f); }
 
   /* ===== 상단 메뉴·하단 바는 글씨 크기(zoom)와 상관없이 같은 크기로 고정 ===== */
   function fitFixed() {
@@ -285,7 +287,7 @@
   function renderSync() {
     if (!syncEl) {
       if (!document.body) return;
-      syncEl = document.createElement('div'); syncEl.id = 'hc-sync'; syncEl.className = 'hc-sync'; (barSlot('l') || document.body).appendChild(syncEl);
+      syncEl = document.createElement('div'); syncEl.id = 'hc-sync'; syncEl.className = 'hc-sync'; (document.getElementById('cnav') || barSlot('l') || document.body).appendChild(syncEl);
     }
     if (retryFn && retryFn.failed) {
       syncEl.className = 'hc-sync fail';
