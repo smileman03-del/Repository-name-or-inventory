@@ -16,8 +16,8 @@
     --surface-2:#EEF2F0;
     --line:#E1E7E3;
     --ink:#1A2422;
-    --ink-soft:#5C6B66;
-    --ink-faint:#68756F;
+    --ink-soft:#4a5853;
+    --ink-faint:#55625c;
     --teal:#2f6fb0;
     --teal-dark:#1a3a5c;
     --teal-tint:#e8f0f8;
@@ -263,6 +263,7 @@
     border-top:1px solid var(--line);
     display:flex; padding:6px 4px calc(6px + env(safe-area-inset-bottom)) 4px;
   }
+  body.hc-has-bar nav.bottom-nav{ bottom:calc(40px / var(--hcz,1)); }
   .nav-btn{
     flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px;
     color:var(--ink-faint); cursor:pointer; border-radius:10px; font-size:10.5px; font-weight:700;
@@ -298,6 +299,7 @@
 
   ::-webkit-scrollbar{ width:6px; height:6px; }
   ::-webkit-scrollbar-thumb{ background:#D3DAD6; border-radius:10px; }
+
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/pretendard.min.css">
 <style id="v2-large-screen">
@@ -400,9 +402,10 @@ body.wide .nav-btn.active{background:var(--bg);color:var(--teal-dark)}
 body.wide .nav-btn svg{width:22px;height:22px}
 body.wide main{max-width:1180px;padding:20px}
 body.wide .toast{bottom:40px;font-size:16px;padding:14px 24px}
-body.wide .kpis{grid-template-columns:1.2fr 1fr 1fr 1fr;gap:14px}
+body.wide .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
 body.wide .kpi{padding:16px 20px}
-body.wide .kpi.donut{grid-column:auto}
+body.wide .kpi.donut{grid-column:span 2}
+body.wide .kpis{align-items:stretch}
 body.wide .kpi .lbl{font-size:16px}
 body.wide .kpi .val{font-size:44px}
 body.wide .donut-txt .lbl{font-size:18px}
@@ -471,6 +474,16 @@ body.wide .in-fields label{font-size:15px}
 #cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 @media(max-width:1280px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
 @media print{#cnav{display:none!important}}
+/* ===== 글자 크기 최대에서도 깨지지 않도록 (KPI·링) ===== */
+.kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.kpi{min-width:0;overflow:hidden}
+.kpi .lbl,.donut-txt .lbl,.donut-txt .sub,.ring-stat-line .k{word-break:keep-all;overflow-wrap:normal}
+.kpi.donut{flex-wrap:wrap;min-width:0}
+.donut-txt{min-width:120px;flex:1 1 120px}
+.kpi .val{font-size:clamp(24px,5vw,30px)}
+body.wide .kpi .val{font-size:clamp(30px,4vw,44px)}
+html,body{max-width:100%;overflow-x:hidden}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div id="cnav"><span class="cn-brand">🏥 천안본정형외과</span><div class="cn-steps" id="cnavSteps"></div></div>
 <script>

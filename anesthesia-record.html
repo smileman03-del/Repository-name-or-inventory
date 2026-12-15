@@ -52,7 +52,7 @@ button{font-family:inherit}
 /* 입력 공통 (화면 input 과 PDF용 span 모두 적용) */
 .fld{display:block;width:100%;min-width:0;border:0;background:transparent;font:inherit;color:inherit;padding:0 .5mm;margin:0;outline:none;border-radius:0;-webkit-appearance:none;appearance:none;text-align:left}
 input.fld:hover,input.fld:focus,select.fld:hover,select.fld:focus,textarea.fld:focus{background:#fff8cf}
-input.fld::placeholder{color:#c3c8d0}
+input.fld::placeholder{color:#7b8491}
 select.fld.sa{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1mm center;padding-right:3mm}
 .pv{white-space:nowrap;overflow:hidden}
 div.pv{white-space:pre-wrap}
@@ -195,6 +195,14 @@ input.ul{border:0;border-bottom:.25mm solid #000}
  .sizer{width:210mm;height:296mm;margin:0}
  .page{transform:none !important;box-shadow:none}
 }
+
+/* ===== 공통 규칙: 버튼 색 통일 / 터치 44px ===== */
+.bar{top:calc(40px / var(--hcz,1))}
+.bar .btn,.bar .btn.sm{min-height:44px;padding:8px 14px;font-size:14px}
+.btn.secondary{background:#fff;border:1.5px solid var(--acc);color:var(--acc);font-weight:600}
+.btn.secondary:hover{background:#e8f0f8}
+.btn.danger{background:#fdecea;border:1.5px solid #c0392b;color:#b3261e;font-weight:700;margin-right:28px}
+.btn.danger:hover{background:#fadbd8}
 </style>
 </head>
 <body>
@@ -288,9 +296,9 @@ input.ul{border:0;border-bottom:.25mm solid #000}
 
 <!-- ===== 상단 도구줄 ===== -->
 <div class="bar ui" id="bar">
-  <button class="btn" id="bNew">＋ 새 기록</button>
+  <button class="btn danger" id="bNew">＋ 새 기록</button>
   <button class="btn primary" id="bSave">저장 (구글시트)</button>
-  <button class="btn primary" id="bPdf">PDF 저장</button>
+  <button class="btn secondary" id="bPdf">PDF 저장</button>
   <button class="btn" id="bPrint">인쇄</button>
   <button class="btn" id="bList">기록 목록</button>
   <button class="btn" id="bSet">설정</button>
@@ -1467,7 +1475,7 @@ function exportPdf(){
 /* ---------- 확대/축소 ---------- */
 var zoom=1;
 function setZoom(z){zoom=clamp(z,0.3,2.6);document.documentElement.style.setProperty('--z',zoom.toFixed(3));store.set('anes:zoom',String(zoom))}
-function fitZoom(){setZoom(clamp((window.innerWidth-16)/793.7,0.3,1.7))}
+function fitZoom(){setZoom(clamp((window.innerWidth-16)/793.7,0.85,1.7))}
 
 /* ---------- 이벤트 ---------- */
 var page=$('#page');

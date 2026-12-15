@@ -50,7 +50,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.14.0/html2pdf.bundle.min.js"></script>
 <style>
   :root{
-    --bg:#F3F5F8; --surface:#FFFFFF; --ink:#1a3a5c; --ink-soft:#516860; --ink-faint:#68756F; --muted:#516860; --text:#1a3a5c;
+    --bg:#F3F5F8; --surface:#FFFFFF; --ink:#1a3a5c; --ink-soft:#516860; --ink-faint:#56635d; --muted:#516860; --text:#1a3a5c;
     --accent:#2f6fb0; --accent-dark:#245a91; --accent-soft:#e8f0f8;
     --alert:#B5482E; --alert-soft:#F7E9E5; --border:#DCE3DF; --border-strong:#B9C7C1;
     --preset:#B8860B; --preset-soft:#FBF2DC;
@@ -239,6 +239,21 @@ tr.drag-over-bottom td{box-shadow:inset 0 -2px 0 var(--accent);}
     .card{border:none;padding:0;margin-bottom:14px;}
     .app{max-width:100%;padding:0;}
   }
+
+/* ===== 공통 규칙: 버튼 색 통일 / 터치 44px / 안내 접기 / 상단 저장 ===== */
+button.action{min-height:44px}
+button.action.secondary{background:#fff;border:1.5px solid #2f6fb0;color:#2f6fb0}
+button.action.secondary:hover{background:#e8f0f8}
+button.action.danger{background:#fdecea;border:1.5px solid #c0392b;color:#b3261e;margin-right:auto}
+button.action.danger:hover{background:#fadbd8}
+.del-btn{width:44px;height:44px;font-size:18px;border-radius:8px}
+.note-fold{margin-bottom:14px}
+.note-fold>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-soft);padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);list-style:none;min-height:36px;display:flex;align-items:center}
+.note-fold[open]>summary{margin-bottom:8px}
+.note-fold .note-box{margin-bottom:8px}
+.topsave{position:sticky;top:calc(40px / var(--hcz,1));z-index:30;display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:6px 0;background:linear-gradient(var(--bg,#fff) 75%,transparent)}
+.topsave-hint{font-size:12px;color:var(--ink-soft)}
+@media print{.topsave,.note-fold>summary{display:none!important}}
 </style>
 </head>
 <body>
@@ -342,12 +357,14 @@ tr.drag-over-bottom td{box-shadow:inset 0 -2px 0 var(--accent);}
     <div class="doc-meta" id="docMeta">문서번호 SR-20260917-1132<br>출력일 2026. 9. 17.</div>
   </div>
 
+  <details class="note-fold"><summary>ℹ️ 안내 보기 (앱 저장 방식 · 권장품목 안내)</summary>
   <div class="note-box">
     이 앱은 브라우저에 저장되는 독립 실행형 기록지입니다. 실제 의사랑 EMR과의 자동 연동은 원내 DB 접속 정보 확인 후 추가할 예정이며, 현재는 <b>CSV 내보내기</b>로 연계할 수 있습니다.
   </div>
   <div class="note-box warn">
     <b>수술종류별 권장품목(★)은 일반적인 임상 지식을 바탕으로 만든 초안입니다.</b> 실제 저희 병원에서 쓰는 품목·규격과 다를 수 있으니 검토해 주세요. "관리" 탭에서 품목/수술종류를 자유롭게 추가·삭제할 수 있고, 재료기록 작성 화면에서 체크 상태를 그대로 새 권장품목으로 저장할 수도 있습니다.
   </div>
+  </details>
 
   <div class="tabs" style="display:flex;align-items:center;">
     <button class="tab-btn active" data-tab="new">새 재료기록 작성</button>
@@ -361,6 +378,7 @@ tr.drag-over-bottom td{box-shadow:inset 0 -2px 0 var(--accent);}
 
   <!-- ===== NEW RECORD PANEL ===== -->
   <div class="panel active" id="panel-new">
+    <div class="topsave"><span class="topsave-hint">입력 후 바로 저장할 수 있습니다</span><button type="button" class="action primary" id="saveBtnTop">저장하기</button></div>
     <div class="banner ok" id="banner">저장되었습니다. "저장된 기록 목록" 탭에서 확인할 수 있습니다.</div>
 
     <div class="card">
@@ -779,11 +797,11 @@ tr.drag-over-bottom td{box-shadow:inset 0 -2px 0 var(--accent);}
     </div>
 
     <div class="actions">
-      <button class="action ghost" id="clearBtn">전체 지우기</button>
-      <button class="action" id="printBtn">인쇄</button>
-      <button class="action gold" id="pdfBtn">📄 PDF로 내보내기</button>
+      <button class="action danger" id="clearBtn">🗑 전체 지우기</button>
+      <button class="action secondary" id="printBtn">인쇄</button>
+      <button class="action secondary" id="pdfBtn">📄 PDF로 내보내기</button>
       <!-- 마취기록지 내보내기 버튼 -->
-      <button class="action" id="toAnesBtn" onclick="exportToAnesthesia()">💉 마취기록지로 내보내기</button>
+      <button class="action secondary" id="toAnesBtn" onclick="exportToAnesthesia()">💉 마취기록지로 내보내기</button>
       <button class="action primary" id="saveBtn">저장하기</button>
     </div>
   </div>
@@ -2285,6 +2303,7 @@ const DEFAULT_SPECIAL_OPTS = {
     if(preview){ preview.innerHTML='<span id="sp_photo_placeholder" style="color:var(--muted);font-size:12px;width:100%;text-align:center;">사진을 촬영하거나 선택하면 여기에 표시됩니다</span>'; }
   }
   document.getElementById('saveBtn').addEventListener('click', saveRecord);
+  document.getElementById('saveBtnTop').addEventListener('click', function(){ document.getElementById('saveBtn').click(); });
   document.getElementById('pdfBtn').addEventListener('click', exportPdf);
   document.getElementById('printBtn').addEventListener('click', ()=>window.print());
   document.getElementById('clearBtn').addEventListener('click', (e)=>{

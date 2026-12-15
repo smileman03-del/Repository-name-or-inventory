@@ -45,18 +45,23 @@
     '.hc-err{color:#c0392b;font-size:13px;min-height:18px;margin-bottom:4px}' +
     '.hc-lock{position:fixed;inset:0;z-index:100001;background:#1a3a5c;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif}' +
     '.hc-lock .hc-box{text-align:center}' +
-    '.hc-sync{position:fixed;left:8px;bottom:8px;z-index:9990;background:rgba(26,58,92,.92);color:#fff;font-size:12px;padding:6px 10px;border-radius:16px;display:flex;gap:8px;align-items:center;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
-    '.hc-sync.fail{background:#b03a2e}.hc-sync button{background:#fff;color:#b03a2e;border:0;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;cursor:pointer}' +
+    '.hc-bar{position:fixed;left:0;right:0;bottom:0;z-index:9990;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 10px;background:#eef1f4;border-top:1px solid #cfd6de;box-sizing:border-box;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif}' +
+    '.hc-bar #fsBox{position:static!important;box-shadow:none!important;margin:0!important}' +
+    'body.hc-has-bar{padding-bottom:56px!important}' +
+    '.hc-sync{display:flex;gap:8px;align-items:center;color:#3f4b58;font-size:12.5px;font-weight:500;background:none;padding:0;border:0;cursor:default;user-select:none}' +
+    '.hc-sync.fail{color:#b03a2e;font-weight:700}.hc-sync button{background:#fff;color:#b03a2e;border:1.5px solid #b03a2e;border-radius:8px;min-height:32px;padding:2px 12px;font-size:12.5px;font-weight:700;cursor:pointer}' +
     '.hc-toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:100002;background:#222;color:#fff;padding:11px 14px;border-radius:10px;font-size:14px;display:flex;gap:12px;align-items:center;max-width:92vw;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif}' +
     '.hc-toast button{background:#ffd54a;color:#222;border:0;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer}' +
     'body:not(.hc-admin) .hc-admin-only{display:none!important}' +
     '.hc-clr-wrap{position:relative;display:block;flex:1 1 auto;min-width:0}.hc-clr-wrap>input{padding-right:34px!important}' +
     '.hc-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:#d6dbe0;color:#334;font-size:15px;line-height:26px;padding:0;cursor:pointer;display:none}' +
     '.hc-clr.on{display:block}' +
-    '.hc-adminbtn{position:fixed;right:8px;bottom:8px;z-index:9991;background:#fff;color:#1a3a5c;border:1.5px solid #1a3a5c;border-radius:16px;font-size:12px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:"Apple SD Gothic Neo","맑은 고딕",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
+    (decodeURIComponent(location.pathname).indexOf('동의서') < 0 ? 'input::placeholder,textarea::placeholder{color:#69727d!important;opacity:1}' : '') +
+    '#cnav .cn-steps.hc-more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}' +
+    '.hc-adminbtn{background:#fff;color:#1a3a5c;border:1.5px solid #1a3a5c;border-radius:8px;min-height:32px;font-size:12.5px;padding:2px 12px;font-weight:700;cursor:pointer;font-family:inherit}' +
     'body.hc-admin .hc-adminbtn{background:#1a3a5c;color:#fff}' +
     '.hc-log{font-size:13px;border-bottom:1px dashed #ccd3da;padding:7px 2px;line-height:1.45}.hc-log b{color:#1a3a5c}.hc-log small{color:#6b7783}' +
-    '@media print{.hc-sync,.hc-adminbtn,.hc-toast,.hc-ov{display:none!important}}';
+    '@media print{.hc-bar,.hc-sync,.hc-adminbtn,.hc-toast,.hc-ov{display:none!important}}';
   function addCss() {
     if (document.getElementById('hc-css')) return;
     var s = document.createElement('style'); s.id = 'hc-css'; s.textContent = css;
@@ -131,6 +136,42 @@
   // 삭제/초기화 후 "되돌리기" 알림 (10초)
   HC.undoToast = function (msg, undoFn) { HC.toast(msg, '되돌리기', undoFn, 10); };
 
+  /* ===== 하단 고정 바: 저장 상태(글자) + 관리자 버튼을 한 줄로 모아 카드 내용을 가리지 않게 함 ===== */
+  function hcBar() {
+    var b = document.getElementById('hc-bar');
+    if (b) return b;
+    if (!document.body) return null;
+    b = document.createElement('div'); b.id = 'hc-bar'; b.className = 'hc-bar';
+    b.innerHTML = '<div id="hc-bar-l" style="display:flex;align-items:center;gap:8px"></div><div id="hc-bar-r" style="display:flex;align-items:center;gap:8px"></div>';
+    document.body.appendChild(b); document.body.classList.add('hc-has-bar');
+    return b;
+  }
+  function barSlot(side) { var b = hcBar(); return b ? b.querySelector(side === 'l' ? '#hc-bar-l' : '#hc-bar-r') : null; }
+  // 글씨 크기 상자(#fsBox)가 떠 있는 앱은 하단 바 왼쪽으로 옮김
+  function moveFsBox() { var f = document.getElementById('fsBox'), s = document.getElementById('hc-bar-l'); if (f && s && f.parentNode !== s) s.insertBefore(f, s.firstChild); }
+
+  /* ===== 상단 메뉴·하단 바는 글씨 크기(zoom)와 상관없이 같은 크기로 고정 ===== */
+  function fitFixed() {
+    var z = parseFloat(document.body && document.body.style.zoom) || 1;
+    ['cnav', 'hc-bar'].forEach(function (id) { var e = document.getElementById(id); if (!e) return; var zz = (z === 1 ? '' : String(1 / z)); if (e.style.zoom !== zz) e.style.zoom = zz; });
+    if (document.body.style.getPropertyValue('--hcz') !== String(z)) document.body.style.setProperty('--hcz', String(z));
+    var n = document.getElementById('cnav');
+    if (n && getComputedStyle(n).position === 'fixed') { var pt = (36 / z) + 'px'; if (document.body.style.paddingTop !== pt) document.body.style.paddingTop = pt; }
+    var st = document.getElementById('cnavSteps');
+    if (st) { var more = st.scrollWidth > st.clientWidth + 2 && st.scrollLeft + st.clientWidth < st.scrollWidth - 2; st.classList.toggle('hc-more', more); }
+    moveFsBox();
+  }
+  (function () {
+    function start() {
+      fitFixed();
+      new MutationObserver(fitFixed).observe(document.body, { attributes: true, attributeFilter: ['style'] });
+      window.addEventListener('resize', fitFixed);
+      document.addEventListener('scroll', function (e) { if (e.target && e.target.id === 'cnavSteps') fitFixed(); }, true);
+      var n = 0, iv = setInterval(function () { fitFixed(); if (++n > 20) clearInterval(iv); }, 500);
+    }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
+
   /* ===== 관리자 모드 ===== */
   function adminUntil() { return parseInt(ss('hc_admin_until') || '0', 10); }
   HC.isAdmin = function () { return !ADMIN_GATE || adminUntil() > Date.now(); };
@@ -189,7 +230,7 @@
       if (document.getElementById('hc-adminbtn')) return;
       var b = document.createElement('button'); b.id = 'hc-adminbtn'; b.type = 'button'; b.className = 'hc-adminbtn';
       b.onclick = function () { if (HC.isAdmin()) HC.adminOff(); else HC.requireAdmin(); };
-      document.body.appendChild(b);
+      var slot = barSlot('r'); (slot || document.body).appendChild(b);
       applyAdminClass();
       setInterval(function () { var on = HC.isAdmin(); if (document.body.classList.contains('hc-admin') !== on) applyAdminClass(); }, 5000);
     }
@@ -244,7 +285,7 @@
   function renderSync() {
     if (!syncEl) {
       if (!document.body) return;
-      syncEl = document.createElement('div'); syncEl.id = 'hc-sync'; syncEl.className = 'hc-sync'; document.body.appendChild(syncEl);
+      syncEl = document.createElement('div'); syncEl.id = 'hc-sync'; syncEl.className = 'hc-sync'; (barSlot('l') || document.body).appendChild(syncEl);
     }
     if (retryFn && retryFn.failed) {
       syncEl.className = 'hc-sync fail';

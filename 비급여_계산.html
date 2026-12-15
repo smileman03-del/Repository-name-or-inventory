@@ -9,7 +9,7 @@
 <script src="hospital-common.js"></script><script>if(window.HC)HC.requireStaff();</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/pretendard.min.css">
 <style>
-:root{--ink:#17191A;--mut:#6E7375;--dim:#737A7D;--line:rgba(0,0,0,.07);--acc:#2f6fb0;--bg:#F3F5F8}
+:root{--ink:#17191A;--mut:#575c5e;--dim:#5e6467;--line:rgba(0,0,0,.07);--acc:#2f6fb0;--bg:#F3F5F8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#E6EAF0;font-family:Pretendard,-apple-system,system-ui,sans-serif;color:var(--ink)}
 body{display:flex;justify-content:center;align-items:flex-start}
@@ -56,6 +56,15 @@ input{font-family:inherit;font-size:15px;color:var(--ink);background:#fff;border
   .pdf-hide { display: none !important; }
   @page { margin: 20mm 15mm; size: A4 portrait; }
 }
+
+/* ===== 공통 규칙: 터치 영역 44px, 삭제=빨강, 작은 링크=버튼 ===== */
+.stp{gap:16px;padding:4px 6px}
+.stp span{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:8px;background:#fff;border:1px solid rgba(0,0,0,.14)}
+.stp b{min-width:28px;font-size:16px}
+.link[data-a="edit"],.link[data-a="sync"]{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1.5px solid var(--acc);border-radius:8px;background:#fff;font-size:14px}
+.link.delmode{border-color:#c0392b;color:#b3261e;background:#fdecea}
+.btn.delbtn{background:#fdecea;color:#b3261e;border:1.5px solid #c0392b}
+.btn.delbtn:hover{background:#fadbd8!important}
 </style>
 <style id="claude-agent-animation-styles">
       @keyframes claude-pulse {
@@ -352,7 +361,7 @@ function homeView() {
 function listView() {
   var v = el('<div id="app"><div class="hd"></div><div class="bd"></div><div class="ft"></div></div>');
   var h = v.querySelector(".hd"), b = v.querySelector(".bd"), f = v.querySelector(".ft");
-  h.appendChild(el('<div class="row"><div class="grow link" data-a="home">← 세트</div><div class="link" style="font-size:13px" data-a="edit">' + (S.edit ? "완료" : "항목 삭제") + '</div></div>'));
+  h.appendChild(el('<div class="row"><div class="grow link" data-a="home">← 세트</div><div class="link' + (S.edit ? "" : " delmode") + '" style="font-size:13px" data-a="edit">' + (S.edit ? "완료" : "항목 삭제") + '</div></div>'));
   h.appendChild(el('<div class="h2">' + esc(S.titleLabel || S.title || "새 체크리스트") + "</div>"));
   var tabs = el('<div class="tabs"></div>');
   ["전체", "행위료", "치료재료대", "약제"].forEach(function (t) {
@@ -689,7 +698,7 @@ function itemFormView() {
   b.appendChild(f);
   if (S.msg) b.appendChild(el('<div style="font-size:12.5px;font-weight:600;color:#a5382e;margin-top:12px">' + esc(S.msg) + "</div>"));
   b.appendChild(el('<div class="btn d" style="margin-top:14px" data-a="saveitem">' + (isNew ? "추가" : "저장") + "</div>"));
-  if (!isNew) b.appendChild(el('<div class="btn g" style="margin-top:9px;color:#a5382e" data-a="delitem">이 항목 삭제</div>'));
+  if (!isNew) b.appendChild(el('<div class="btn g delbtn" style="margin-top:9px" data-a="delitem">이 항목 삭제</div>'));
   b.appendChild(el('<div style="font-size:11.5px;color:var(--dim);margin-top:14px;line-height:1.6">관리코드를 바꾸면 기존 세트에서 그 항목이 빠집니다. 가격만 바뀔 때는 단가만 수정하세요.</div>'));
   return v;
 }
