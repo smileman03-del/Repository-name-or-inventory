@@ -1,0 +1,2386 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>의료장비 상황판</title>
+<script src="hospital-common.js?v=20261215c"></script>
+<script>window.BOARD_SCRIPT_URL = ""; /* 구글 Apps Script 웹앱 주소 */</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f3f7f6;
+    --surface: #ffffff;
+    --surface-2: #eaf1ef;
+    --ink: #16262a;
+    --ink-soft: #56696c;
+    --ink-faint: #8a999b;
+    --line: #dde6e3;
+    --line-strong: #c5d3cf;
+    --accent: #0f7a72;
+    --accent-strong: #0b5c56;
+    --accent-soft: #e1f2ef;
+    --ok: #2e7d4f;
+    --ok-soft: #e4f3e9;
+    --warn: #a5680e;
+    --warn-soft: #fbf0dc;
+    --crit: #b23b3b;
+    --crit-soft: #fbe7e5;
+    --idle: #626f74;
+    --idle-soft: #edf1f1;
+    --shadow: 0 1px 2px rgba(16, 38, 36, 0.06), 0 8px 24px -12px rgba(16, 38, 36, 0.18);
+    --radius: 10px;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1716;
+      --surface: #142221;
+      --surface-2: #1a2c2a;
+      --ink: #e8f1ee;
+      --ink-soft: #a2b6b2;
+      --ink-faint: #6f8481;
+      --line: #24403c;
+      --line-strong: #315650;
+      --accent: #52d3c2;
+      --accent-strong: #7fe0d2;
+      --accent-soft: rgba(82, 211, 194, 0.14);
+      --ok: #62c78d;
+      --ok-soft: rgba(98, 199, 141, 0.14);
+      --warn: #e3a94a;
+      --warn-soft: rgba(227, 169, 74, 0.14);
+      --crit: #e18585;
+      --crit-soft: rgba(225, 133, 133, 0.14);
+      --idle: #93a3a7;
+      --idle-soft: rgba(147, 163, 167, 0.14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.55);
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0e1716;
+    --surface: #142221;
+    --surface-2: #1a2c2a;
+    --ink: #e8f1ee;
+    --ink-soft: #a2b6b2;
+    --ink-faint: #6f8481;
+    --line: #24403c;
+    --line-strong: #315650;
+    --accent: #52d3c2;
+    --accent-strong: #7fe0d2;
+    --accent-soft: rgba(82, 211, 194, 0.14);
+    --ok: #62c78d;
+    --ok-soft: rgba(98, 199, 141, 0.14);
+    --warn: #e3a94a;
+    --warn-soft: rgba(227, 169, 74, 0.14);
+    --crit: #e18585;
+    --crit-soft: rgba(225, 133, 133, 0.14);
+    --idle: #93a3a7;
+    --idle-soft: rgba(147, 163, 167, 0.14);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono {
+    font-family: "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+
+  /* ---------- header ---------- */
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+
+  .brand-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .top-sub {
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    margin: 6px 0 0;
+  }
+
+  .sync {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    padding: 7px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+  }
+
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex: none;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+
+  .sync-dot.bad { background: var(--crit); animation: none; }
+  .sync-dot.wait { background: var(--ink-faint); animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sync-dot { animation: none; }
+  }
+
+  .banner {
+    display: none;
+    border: 1px solid var(--warn);
+    border-left: 4px solid var(--warn);
+    background: var(--warn-soft);
+    color: var(--ink);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    margin-bottom: 20px;
+  }
+  .banner.show { display: block; }
+
+  /* ---------- logo + departments ---------- */
+  .logo-wrap { display: inline-flex; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .logo { display: block; height: 52px; width: auto; max-width: 100%; }
+  .dept-list { list-style: none; margin: 0 0 16px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .dept-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); }
+  .dept-item:first-child { border-top: none; }
+  .dept-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+  .dept-count { font-size: 12px; color: var(--ink-faint); white-space: nowrap; }
+
+  /* ---------- stat tiles ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+    margin: 0 0 8px;
+  }
+
+  .stat-value {
+    margin: 0;
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .stat-value.ok { color: var(--ok); }
+  .stat-value.warn { color: var(--warn); }
+  .stat-value.crit { color: var(--crit); }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .field {
+    height: 38px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+
+  .field:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .link-btn:focus-visible,
+  select.field:focus-visible, .status-pill:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  #search { flex: 1 1 220px; min-width: 160px; }
+
+  select.field { min-width: 132px; }
+
+  .btn {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13.5px;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+  }
+  .btn-ghost:hover { background: var(--surface-2); border-color: var(--line-strong); }
+
+  .btn-sm { height: 32px; padding: 0 12px; font-size: 12.5px; }
+
+  .seg {
+    display: inline-flex;
+    height: 38px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--line-strong); }
+  .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .count-note {
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    margin: 0 0 12px;
+  }
+
+  /* ---------- status + badges ---------- */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px 0 8px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .status-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .status-사용중 { background: var(--ok-soft); color: var(--ok); }
+  .status-사용중::before { background: var(--ok); }
+  .status-점검중 { background: var(--warn-soft); color: var(--warn); }
+  .status-점검중::before { background: var(--warn); }
+  .status-수리중 { background: var(--crit-soft); color: var(--crit); }
+  .status-수리중::before { background: var(--crit); }
+  .status-대기 { background: var(--idle-soft); color: var(--idle); }
+  .status-대기::before { background: var(--idle); }
+
+  .badge {
+    display: inline-block;
+    width: fit-content;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+  .badge.crit { background: var(--crit-soft); color: var(--crit); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+  .icon-btn.danger:hover { color: var(--crit); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .icon-btn.sm { width: 26px; height: 26px; }
+  .icon-btn.sm svg { width: 13px; height: 13px; }
+
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* ---------- equipment cards ---------- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .cards .empty-state {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .card-head { padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-actions { display: flex; gap: 2px; }
+  .card-title { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .card-sub { color: var(--ink-faint); font-size: 12px; margin-top: 2px; }
+
+  .card-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0 18px 14px;
+  }
+  .card-meta dt { font-size: 11px; font-weight: 600; color: var(--ink-faint); margin: 0 0 2px; }
+  .card-meta dd { margin: 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+
+  .card-note { margin: 0; padding: 0 18px 14px; color: var(--ink-soft); font-size: 13px; }
+
+  .repairs {
+    background: var(--surface-2);
+    border-top: 1px solid var(--line);
+    padding: 14px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .repairs-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .repairs-head h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+  .repairs-total-label { font-size: 11px; color: var(--ink-faint); text-align: right; }
+  .repairs-total { font-size: 19px; font-weight: 600; text-align: right; line-height: 1.2; }
+
+  .repair-list { list-style: none; margin: 0; padding: 0; }
+  .repair-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .repair-item:first-child { border-top: none; }
+  .repair-date { font-size: 11.5px; color: var(--ink-faint); }
+  .repair-what { font-size: 13px; overflow-wrap: anywhere; }
+  .repair-vendor { font-size: 12px; color: var(--ink-faint); }
+  .repair-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .repair-cost { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+  .repair-actions { display: flex; gap: 0; }
+  .repair-empty { margin: 4px 0 6px; font-size: 13px; color: var(--ink-faint); }
+  .repairs-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+
+  /* ---------- table view ---------- */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .table-scroll { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    min-width: 980px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-2); }
+
+  .eq-name { font-weight: 600; color: var(--ink); }
+  .eq-id { color: var(--ink-faint); font-size: 12px; margin-top: 2px; }
+  .next-check { display: flex; flex-direction: column; gap: 3px; }
+  .cost { text-align: right; font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .note-cell { color: var(--ink-soft); max-width: 220px; }
+  .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+
+  @media (max-width: 860px) {
+    .table-scroll { overflow-x: visible; }
+    table { min-width: 0; }
+    thead { display: none; }
+    tbody, tr, td { display: block; width: 100%; }
+    tbody { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+    tr { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px; background: var(--surface); }
+    tr:hover { background: var(--surface); }
+    td {
+      border-bottom: 1px dashed var(--line);
+      padding: 9px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      text-align: right;
+    }
+    tr td:last-child { border-bottom: none; }
+    td::before {
+      content: attr(data-label);
+      flex: none;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      padding-top: 2px;
+      text-align: left;
+    }
+    td.eq-name-cell { text-align: left; justify-content: flex-start; }
+    td.eq-name-cell::before { display: none; }
+    .next-check { align-items: flex-end; }
+    .note-cell { max-width: 62%; text-align: right; }
+    .row-actions { justify-content: flex-end; width: 100%; }
+    td.actions-cell::before { display: none; }
+    td.cost { flex-direction: column; align-items: flex-end; }
+  }
+
+  .empty-state {
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+  }
+
+  /* ---------- storage + backup ---------- */
+  .backup-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border: 1px solid var(--warn);
+    background: var(--warn-soft);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+  }
+  .backup-banner.show { display: flex; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .panel h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .meter { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .meter-fill { height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width 0.3s; }
+  .meter-fill.warn { background: var(--warn); }
+  .meter-fill.crit { background: var(--crit); }
+  .meter-line { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+  .meter-state { font-weight: 600; font-size: 12.5px; }
+  .meter-state.ok { color: var(--ok); }
+  .meter-state.warn { color: var(--warn); }
+  .meter-state.crit { color: var(--crit); }
+  .panel-note { font-size: 12.5px; color: var(--ink-soft); margin: 0; }
+  .panel-note:empty { display: none; }
+  .panel-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .panel-msg { font-size: 12.5px; margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .panel-msg:empty { display: none; }
+  .panel-msg.good { color: var(--ok); }
+  .panel-msg.warn { color: var(--warn); }
+  .panel-msg.bad { color: var(--crit); }
+  label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); font-weight: 500; margin: 0; cursor: pointer; }
+  select.field.sm { height: 30px; min-width: 0; font-size: 12.5px; padding: 0 8px; }
+  .btn-danger { background: transparent; color: var(--crit); border: 1px solid var(--crit); }
+  .btn-danger:hover { background: var(--crit-soft); border-color: var(--crit); }
+
+  /* ---------- photos ---------- */
+  .card-photo { position: relative; height: 150px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .photo-open { all: unset; display: block; width: 100%; height: 100%; cursor: pointer; position: relative; box-sizing: border-box; }
+  .photo-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .photo-open img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-photo.empty .photo-open { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--ink-faint); font-size: 13px; font-weight: 500; }
+  .card-photo.empty svg { width: 24px; height: 24px; }
+  .photo-count { position: absolute; right: 10px; bottom: 10px; background: rgba(10, 20, 19, 0.7); color: #fff; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; pointer-events: none; }
+  .broken::after { content: "사진을 불러올 수 없어요"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: var(--ink-faint); pointer-events: none; }
+  .thumb.broken::after, .gthumb.broken::after { content: "!"; font-size: 14px; font-weight: 700; }
+
+  .eq-cell { display: flex; gap: 10px; align-items: flex-start; }
+  .thumb { all: unset; display: block; position: relative; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; flex: none; cursor: pointer; background: var(--surface-2); }
+  .thumb:focus-visible { outline: 2px solid var(--accent); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .dialog.wide { max-width: 720px; }
+  .gallery-main { background: var(--surface-2); border-radius: 10px; min-height: 240px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+  .gallery-main img { max-width: 100%; max-height: 56vh; display: block; object-fit: contain; }
+  .gallery-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink-faint); padding: 30px; text-align: center; font-size: 13px; }
+  .gallery-empty svg { width: 28px; height: 28px; }
+  .gallery-empty p { margin: 0; }
+  .gallery-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 3px 6px; }
+  .gallery-thumbs:empty { display: none; }
+  .gthumb { all: unset; display: block; position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; flex: none; cursor: pointer; background: var(--surface-2); outline: 2px solid transparent; outline-offset: 1px; }
+  .gthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gthumb.on, .gthumb:focus-visible { outline-color: var(--accent); }
+  .dialog-actions .grow { margin-right: auto; display: flex; gap: 8px; }
+
+  /* ---------- qr ---------- */
+  .qr-box { display: flex; justify-content: center; padding: 14px; background: #fff; border-radius: 10px; border: 1px solid var(--line); width: fit-content; margin: 0 auto; }
+  .qr-box svg { display: block; width: 220px; height: 220px; }
+  .qr-fail { margin: 40px 20px; color: #555; font-size: 13px; }
+  .qr-link { font-size: 11.5px; color: var(--ink-faint); overflow-wrap: anywhere; margin: 10px 0 14px; text-align: center; }
+  .qr-set { display: flex; gap: 8px; }
+  .qr-set .field { flex: 1; min-width: 0; }
+
+  .card.flash, tr.flash { animation: flash 2.4s ease-out; }
+  @keyframes flash { 0%, 65% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: var(--shadow); } }
+  @media (prefers-reduced-motion: reduce) { .card.flash, tr.flash { animation: none; outline: 3px solid var(--accent); } }
+
+  /* ---------- modal ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 20, 19, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .overlay.show { display: flex; }
+
+  .dialog {
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+  }
+
+  .dialog h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+  .dialog .dialog-sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 13px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .span-2 { grid-column: 1 / -1; }
+
+  label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px; }
+
+  .form-grid input, .form-grid select, .form-grid textarea {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+  .form-grid textarea { resize: vertical; min-height: 56px; }
+  .form-grid input:focus-visible, .form-grid select:focus-visible, .form-grid textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .field-error { font-size: 12px; color: var(--crit); margin-top: 10px; display: none; }
+  .field-error.show { display: block; }
+
+  footer { margin-top: 28px; color: var(--ink-faint); font-size: 12px; text-align: center; }
+
+  @media (max-width: 560px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .dialog { padding: 18px; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+
+<!-- ===== CHEONAN APP NAV ===== -->
+<style>
+#cnav{position:fixed;top:0;left:0;right:0;z-index:9999;background:#1a3a5c;color:#fff;height:36px;display:flex;align-items:center;padding:0 10px;gap:5px;font-family:'Apple SD Gothic Neo','맑은 고딕',sans-serif;font-size:11px;box-shadow:0 2px 8px rgba(0,0,0,.4);box-sizing:border-box}
+#cnav .cn-brand{font-weight:700;color:#7ec8f8;font-size:11.5px;white-space:nowrap;margin-right:4px;flex-shrink:0}
+#cnav .cn-steps{display:flex;align-items:center;gap:1px;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}
+#cnav .cn-steps::-webkit-scrollbar{display:none}
+#cnav .cn-sep{color:rgba(255,255,255,.35);padding:0 1px;flex-shrink:0}
+#cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.72);font-size:11px;white-space:nowrap;flex-shrink:0;border:0;background:0}
+#cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
+#cnav .cn-step.active{background:#fff;color:#1a3a5c;font-weight:700;cursor:default}
+@media print{#cnav{display:none!important}body{padding-top:0!important}#bar{top:0!important}}
+</style>
+<div id="cnav">
+  <span class="cn-brand">🏥 천안본정형외과</span>
+  <div class="cn-steps" id="cnavSteps"></div>
+</div>
+<script>
+(function(){
+  var APPS=[
+    {n:'수술마취동의서',e:'📝',u:'수술마취동의서.html'},
+    {n:'비급여 계산',e:'💊',u:'비급여_계산.html'},
+    {n:'수술계획표',e:'📋',u:'surgery-plan.html'},
+    {n:'수술기록지',e:'🏥',u:'surgery-record.html'},
+    {n:'마취기록지',e:'💉',u:'anesthesia-record.html'},
+    {n:'처치실 보조기',e:'🩹',u:'index.html'},
+    {n:'재고파악',e:'📦',u:'천안본_재고관리.html'},
+    {n:'품목비교',e:'🔄',u:'품목비교.html'},
+    {n:'장비 상황판',e:'🩺',u:'equipment-board.html'}
+  ];
+  var CUR=8;
+  var KEY='cheonan_nav_state';
+  function gs(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
+  function ss(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+  function collect(){
+    /* 화면의 환자가 있으면 그 환자 정보만 사용 (이전 환자와 섞임 방지) */
+    try{if(S&&(S.patientName||S.patient))return {ptName:S.patientName||'',chartNo:S.patient||'',surgName:S.surgName||'',diagnosis:S.diagnosis||'',dob:S.dob||'',surgDate:S.surgDate||''};}catch(e){}
+    var s=gs();
+    function tryGet(arr){for(var i=0;i<arr.length;i++){var el=document.getElementById(arr[i]);if(el&&el.value&&el.value.trim())return el.value.trim();}return '';}
+    var n=tryGet(['ptName','p_name']),c=tryGet(['p_no','chartNo']),sn=tryGet(['surgName','s_name']),d=tryGet(['diagnosis','s_diagnosis']);
+    if(n)s.ptName=n;if(c)s.chartNo=c;if(sn)s.surgName=sn;if(d)s.diagnosis=d;
+    try{var bp=JSON.parse(localStorage.getItem('bg_pending_plan')||'{}');if(bp.name&&!s.ptName)s.ptName=bp.name;if(bp.chartNo&&!s.chartNo)s.chartNo=bp.chartNo;if(bp.setName&&!s.surgName)s.surgName=bp.setName;if(bp.diagnosis&&!s.diagnosis)s.diagnosis=bp.diagnosis;}catch(e){}
+    try{var bc=JSON.parse(localStorage.getItem('bg_pending_claim')||'{}');if(bc.patientName&&!s.ptName)s.ptName=bc.patientName;if(bc.patient&&!s.chartNo)s.chartNo=bc.patient;if(bc.surgName&&!s.surgName)s.surgName=bc.surgName;if(bc.diagnosis&&!s.diagnosis)s.diagnosis=bc.diagnosis;if(bc.dob&&!s.dob)s.dob=bc.dob;}catch(e){}
+    /* S 에 dob 반영 (비급여 앱 자체 상태) */
+    try{if(!s.dob&&S&&S.dob)s.dob=S.dob;}catch(e){}
+    return s;
+  }
+  function goTo(idx){
+    var s=collect();ss(s);
+    if(idx===CUR)return;
+    if(idx===4){
+      var p=new URLSearchParams();
+      if(s.chartNo)p.set('p_no',s.chartNo);if(s.ptName)p.set('p_name',s.ptName);
+      if(s.surgName)p.set('s_name',s.surgName);if(s.diagnosis)p.set('s_diagnosis',s.diagnosis);
+      if(s.surgDate)p.set('s_date',s.surgDate);
+      window.location.href=APPS[4].u+(p.toString()?'?'+p.toString():'');return;
+    }
+    if(idx===2&&(s.ptName||s.chartNo)){
+      try{localStorage.setItem('bg_pending_plan',JSON.stringify({name:s.ptName||'',chartNo:s.chartNo||'',setName:s.surgName||'',diagnosis:s.diagnosis||''}));}catch(e){}
+    }
+    if((idx===3||idx===0)&&(s.ptName||s.chartNo)){
+      try{localStorage.setItem('bg_pending_claim',JSON.stringify({patientName:s.ptName||'',patient:s.chartNo||'',surgName:s.surgName||'',diagnosis:s.diagnosis||'',dob:s.dob||''}));}catch(e){}
+    }
+    window.location.href=APPS[idx].u;
+  }
+  window.__cnavGo=goTo;
+  function renderNav(){
+    var el=document.getElementById('cnavSteps');
+    if(!el)return;
+    var html='';
+    for(var i=0;i<APPS.length;i++){
+      if(i>0)html+='<span class="cn-sep">›</span>';
+      var cls='cn-step'+(i===CUR?' active':'');
+      html+='<span class="'+cls+'"'+(i===CUR?'':' onclick="__cnavGo('+i+')"')+'>'+APPS[i].e+' '+APPS[i].n+'</span>';
+    }
+    el.innerHTML=html;
+    var cn=document.getElementById('cnav');if(cn&&!document.getElementById('cnavBtn')){var bt=document.createElement('button');bt.id='cnavBtn';bt.type='button';bt.className='cn-menu-btn';bt.textContent='☰ '+APPS[CUR].n+' ▾';bt.onclick=function(ev){ev.stopPropagation();cn.classList.toggle('open');};cn.insertBefore(bt,el);document.addEventListener('click',function(){cn.classList.remove('open');});}
+    
+    var act=el.querySelector('.active');if(act){el.scrollLeft=Math.max(0,act.offsetLeft-el.offsetLeft-(el.clientWidth-act.offsetWidth)/2);}
+  }
+  function applyBodyPadding(){
+    document.documentElement.style.setProperty('--cnav-h','36px');
+    var b=document.body;if(b){var cur=parseInt(getComputedStyle(b).paddingTop)||0;if(cur<36)b.style.paddingTop='36px';}
+    var bar=document.getElementById('bar');if(bar){var cs=getComputedStyle(bar);if(cs.position==='sticky')bar.style.top='36px';}
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){renderNav();applyBodyPadding();});}
+  else{renderNav();applyBodyPadding();}
+})();
+</script>
+<!-- ===== CHEONAN APP NAV END ===== -->
+<script>
+/* ===== 구글 시트(Apps Script) 저장 어댑터 =====
+   Claude 아티팩트의 db/assets/downloads 호출을 같은 모양으로 흉내 내어,
+   화면 코드는 그대로 두고 저장소만 구글 시트로 바꿉니다. */
+(function () {
+  var URL_ = window.BOARD_SCRIPT_URL || '';
+  var cache = {}, subs = {}, errSubs = [], loaded = false, lastWrite = 0, timer = null, polling = false;
+  var assetMeta = {}, assetData = {};
+  window.__blobUrl = function (id) {
+    var a = assetData[id];
+    if (a) return 'data:' + a.contentType + ';base64,' + a.data;
+    fetchAsset(id);
+    return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  };
+  var fetching = {};
+  function fetchAsset(id) {
+    if (fetching[id] || !URL_) return; fetching[id] = true;
+    fetch(URL_ + '?action=asset&id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok && j.data) { assetData[id] = { contentType: j.contentType, data: j.data }; emitAll(); }
+    }).catch(function () {}).then(function () { delete fetching[id]; });
+  }
+  function snap(col) {
+    var m = cache[col] || {};
+    return { docs: Object.keys(m).map(function (id) { return { id: id, data: function () { return JSON.parse(JSON.stringify(m[id])); } }; }) };
+  }
+  function emit(col) { (subs[col] || []).forEach(function (s) { try { s.ok(snap(col)); } catch (e) { console.error(e); } }); }
+  function emitAll() { Object.keys(subs).forEach(emit); }
+  function nid() { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function post(body) {
+    return fetch(URL_, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  }
+  function pull(first) {
+    if (polling) return Promise.resolve(); polling = true;
+    return fetch(URL_ + '?action=list').then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) throw new Error('목록 읽기 실패');
+      if (Date.now() - lastWrite < 4000) return; /* 방금 저장한 내용이 옛 값으로 덮이지 않게 잠시 건너뜀 */
+      var next = {};
+      j.docs.forEach(function (r) { (next[r.c] = next[r.c] || {})[r.id] = r.d; });
+      var changed = !loaded || JSON.stringify(next) !== JSON.stringify(cache);
+      cache = next; loaded = true;
+      if (changed) { ['equipment', 'repairs', 'photos', 'settings'].forEach(function (c) { cache[c] = cache[c] || {}; }); emitAll(); }
+    }).catch(function (err) {
+      if (first && !loaded) errSubs.forEach(function (f) { try { f(err); } catch (e) {} });
+    }).then(function () { polling = false; });
+  }
+  function start() {
+    if (timer) return; timer = setInterval(function () { if (!document.hidden) pull(false); }, 20000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(false); });
+    pull(true);
+  }
+  function resyncSoon() { setTimeout(function () { pull(false); }, 4500); }
+  function write(col, id, data) {
+    (cache[col] = cache[col] || {})[id] = data; lastWrite = Date.now(); emit(col);
+    return post({ action: 'put', c: col, id: id, data: data }).then(function () { resyncSoon(); return { id: id }; });
+  }
+  function collection(col) {
+    return {
+      onSnapshot: function (ok, err) {
+        (subs[col] = subs[col] || []).push({ ok: ok });
+        errSubs.push(err || function () {});
+        if (loaded) ok(snap(col));
+        start();
+      },
+      add: function (data) { return write(col, nid(), data); },
+      doc: function (id) {
+        return {
+          set: function (data) { return write(col, id, data); },
+          update: function (patch) { return write(col, id, Object.assign({}, (cache[col] || {})[id] || {}, patch)); },
+          delete: function () {
+            if (cache[col]) delete cache[col][id]; lastWrite = Date.now(); emit(col);
+            return post({ action: 'del', c: col, id: id }).then(function () { resyncSoon(); });
+          }
+        };
+      }
+    };
+  }
+  var MAX_BYTES = 200 * 1024 * 1024;
+  var assets = {
+    upload: function (blob) {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onerror = function () { reject(new Error('사진을 읽을 수 없습니다')); };
+        fr.onload = function () {
+          var s = String(fr.result), b64 = s.slice(s.indexOf(',') + 1), id = 'a' + nid();
+          assetData[id] = { contentType: blob.type || 'image/jpeg', data: b64 };
+          assetMeta[id] = { id: id, contentType: blob.type || 'image/jpeg', sizeBytes: blob.size };
+          post({ action: 'putAsset', id: id, contentType: blob.type || 'image/jpeg', sizeBytes: blob.size, data: b64 })
+            .then(function () { resolve({ id: id, sizeBytes: blob.size }); }, reject);
+        };
+        fr.readAsDataURL(blob);
+      });
+    },
+    delete: function (id) { delete assetData[id]; delete assetMeta[id]; return post({ action: 'delAsset', id: id }); },
+    list: function () {
+      return fetch(URL_ + '?action=assets').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.assets) || []; arr.forEach(function (a) { assetMeta[a.id] = a; });
+        var bytes = arr.reduce(function (t, a) { return t + (a.sizeBytes || 0); }, 0);
+        return { assets: arr, usage: { bytes: bytes, maxBytes: MAX_BYTES, files: arr.length, maxFiles: 2000 } };
+      });
+    }
+  };
+  var downloads = {
+    save: function (o) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var ext = String(o.filename).split('.').pop().toLowerCase(), mt = ext === 'html' ? 'text/html' : ext === 'png' ? 'image/png' : 'application/json';
+          var blob = (o.data instanceof Blob) ? o.data : new Blob([o.data], { type: mt }), a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = o.filename; document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); resolve(); }, 500);
+        } catch (e) { reject(e); }
+      });
+    }
+  };
+  window.claude = {
+    use: function (name) {
+      if (!URL_) return Promise.resolve(null);
+      if (name === 'db') return Promise.resolve({ collection: collection });
+      if (name === 'assets') return Promise.resolve(assets);
+      if (name === 'downloads') return Promise.resolve(downloads);
+      return Promise.resolve(null);
+    }
+  };
+})();
+</script>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="logo-wrap"><img class="logo" alt="본정형외과 BONE Orthopaedic" src="logo.jpg"></div><p class="brand-eyebrow">Equipment Status Board</p>
+      <h1>의료장비 상황판</h1>
+      <p class="top-sub">부서별 장비 상태·점검·수리 이력을 한 화면에서 확인하고 바로 갱신하세요.</p>
+    </div>
+    <div class="sync" id="syncIndicator">
+      <span class="sync-dot wait" id="syncDot"></span>
+      <span id="syncText">연결 확인 중…</span>
+    </div>
+  </div>
+
+  <div class="banner" id="banner">
+    저장소(구글 시트)에 연결되지 않았습니다. 연결 주소가 설정되기 전에는 장비를 보거나 저장할 수 없어요. 관리자에게 문의해 주세요.
+  </div>
+
+  <div class="backup-banner" id="backupBanner" role="status">
+    <span id="backupBannerText"></span>
+    <button class="btn btn-sm" type="button" id="backupBannerBtn">지금 백업</button>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat">
+      <p class="stat-label">전체 장비</p>
+      <p class="stat-value" id="statTotal">–</p>
+    </div>
+    <div class="stat">
+      <p class="stat-label">사용중</p>
+      <p class="stat-value ok" id="statActive">–</p>
+    </div>
+    <div class="stat">
+      <p class="stat-label">점검·수리 진행중</p>
+      <p class="stat-value warn" id="statWorking">–</p>
+    </div>
+    <div class="stat">
+      <p class="stat-label">점검 지연·임박</p>
+      <p class="stat-value crit" id="statDue">–</p>
+    </div>
+    <div class="stat">
+      <p class="stat-label">누적 수리비용</p>
+      <p class="stat-value" id="statCost">–</p>
+    </div>
+  </div>
+
+  <section class="panels" id="storagePanels" aria-label="저장 현황과 백업">
+    <div class="panel">
+      <h2>저장 현황</h2>
+      <div class="meter" aria-hidden="true"><div class="meter-fill" id="stoBar"></div></div>
+      <div class="meter-line"><span id="stoText">사진 용량 확인 중…</span><span class="meter-state" id="stoState"></span></div>
+      <p class="panel-note" id="stoDocs"></p>
+      <p class="panel-note" id="stoOrphan"></p>
+      <div class="panel-row">
+        <button class="btn btn-ghost btn-sm" id="stoRefresh" type="button" hidden>용량 새로고침</button>
+        <button class="btn btn-ghost btn-sm" id="stoClean" type="button" hidden>사용하지 않는 파일 정리</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>백업</h2>
+      <p class="panel-note" id="bkLast">백업 기록 확인 중…</p>
+      <div class="panel-row">
+        <label class="check"><input type="checkbox" id="bkPhotos" checked> 사진 포함</label>
+        <label class="check">알림 주기
+          <select class="field sm" id="bkInterval">
+            <option value="1">매일</option>
+            <option value="3">3일</option>
+            <option value="7" selected>7일</option>
+            <option value="14">14일</option>
+            <option value="30">30일</option>
+          </select>
+        </label>
+      </div>
+      <div class="panel-row">
+        <button class="btn btn-sm" id="bkRun" type="button">백업 내려받기</button>
+        <button class="btn btn-ghost btn-sm" id="bkRestore" type="button">백업에서 복원</button>
+      </div>
+      <p class="panel-msg" id="bkMsg"></p>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <input class="field" id="search" type="text" placeholder="장비명, 관리번호, 담당자, 수리 내용 검색" autocomplete="off">
+    <select class="field" id="deptFilter"><option value="전체">전체 부서</option></select>
+    <select class="field" id="statusFilter">
+      <option value="전체">전체 상태</option>
+      <option value="사용중">사용중</option>
+      <option value="점검중">점검중</option>
+      <option value="수리중">수리중</option>
+      <option value="대기">대기</option>
+    </select>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" id="viewCard" aria-pressed="true">카드</button>
+      <button type="button" id="viewTable" aria-pressed="false">표</button>
+    </div>
+    <button class="btn btn-ghost" id="labelsBtn" type="button" hidden>QR 라벨 만들기</button>
+    <button class="btn btn-ghost" id="deptBtn" type="button">부서 관리</button>
+    <button class="btn" id="addBtn" type="button">+ 장비 추가</button>
+  </div>
+
+  <p class="count-note" id="countNote"></p>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="table-card" id="tableCard" style="display:none">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>상태</th>
+            <th>장비</th>
+            <th>부서</th>
+            <th>마지막 점검</th>
+            <th>다음 점검</th>
+            <th>마지막 수리</th>
+            <th style="text-align:right">누적 수리비용</th>
+            <th>담당자</th>
+            <th>비고</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>의료장비 상황판 · 병원 직원 누구나 장비와 수리 내역을 추가·수정할 수 있습니다 (삭제·복원은 관리자 확인 필요)</footer>
+  <input type="file" id="photoInput" accept="image/*" multiple hidden>
+  <input type="file" id="restoreInput" accept=".json,application/json" multiple hidden>
+</div>
+
+<!-- 장비 추가/수정 -->
+<div class="overlay" id="overlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <h2 id="dialogTitle">장비 추가</h2>
+    <p class="dialog-sub" id="dialogSub">새 장비 정보를 입력하세요.</p>
+    <form id="eqForm">
+      <div class="form-grid">
+        <div class="span-2">
+          <label for="f-name">장비명</label>
+          <input id="f-name" required placeholder="예: 인공호흡기">
+        </div>
+        <div>
+          <label for="f-assetId">관리번호</label>
+          <input id="f-assetId" required placeholder="예: EQ-VT-014">
+        </div>
+        <div>
+          <label for="f-dept">부서</label>
+          <select id="f-dept" required></select>
+          
+        </div>
+        <div>
+          <label for="f-status">상태</label>
+          <select id="f-status">
+            <option value="사용중">사용중</option>
+            <option value="점검중">점검중</option>
+            <option value="수리중">수리중</option>
+            <option value="대기">대기</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-manager">담당자</label>
+          <input id="f-manager" placeholder="예: 김민지">
+        </div>
+        <div>
+          <label for="f-lastCheck">마지막 점검일</label>
+          <input id="f-lastCheck" type="date">
+        </div>
+        <div>
+          <label for="f-nextCheck">다음 점검 예정일</label>
+          <input id="f-nextCheck" type="date">
+        </div>
+        <div class="span-2">
+          <label for="f-note">비고</label>
+          <textarea id="f-note" placeholder="특이사항을 입력하세요"></textarea>
+        </div>
+      </div>
+      <p class="field-error" id="formError">장비명과 관리번호를 입력해주세요.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cancelBtn">취소</button>
+        <button type="submit" class="btn" id="saveBtn">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 부서 관리 -->
+<div class="overlay" id="deptOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="deptTitle">
+    <h2 id="deptTitle">부서 관리</h2>
+    <p class="dialog-sub">부서를 추가하거나, 장비가 없는 부서를 삭제할 수 있어요. 장비가 등록된 부서는 삭제되지 않아요.</p>
+    <ul class="dept-list" id="deptListBox"></ul>
+    <label for="deptNew">새 부서 이름</label>
+    <div class="qr-set">
+      <input class="field" id="deptNew" maxlength="20" placeholder="예: 검사실" autocomplete="off">
+      <button class="btn" type="button" id="deptAdd">추가</button>
+    </div>
+    <p class="panel-msg" id="deptMsg" style="margin-top:10px"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="deptClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 수리 내역 추가/수정 -->
+<div class="overlay" id="repairOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="repairTitle">
+    <h2 id="repairTitle">수리 내역 추가</h2>
+    <p class="dialog-sub" id="repairSub"></p>
+    <form id="repairForm">
+      <div class="form-grid">
+        <div>
+          <label for="r-date">수리일</label>
+          <input id="r-date" type="date" required>
+        </div>
+        <div>
+          <label for="r-cost">수리 비용 (원)</label>
+          <input id="r-cost" type="number" min="0" step="1000" placeholder="0">
+        </div>
+        <div class="span-2">
+          <label for="r-what">수리 내용</label>
+          <input id="r-what" required placeholder="예: 유량센서 교체">
+        </div>
+        <div class="span-2">
+          <label for="r-vendor">수리 업체 (선택)</label>
+          <input id="r-vendor" placeholder="예: 메디텍서비스">
+        </div>
+      </div>
+      <p class="field-error" id="repairError">수리일과 수리 내용을 입력해주세요.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="repairCancel">취소</button>
+        <button type="submit" class="btn" id="repairSave">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 사진 -->
+<div class="overlay" id="galleryOverlay">
+  <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+    <h2 id="galleryTitle">사진</h2>
+    <p class="dialog-sub" id="gallerySub"></p>
+    <div class="gallery-main" id="galleryMain"></div>
+    <div class="gallery-thumbs" id="galleryThumbs"></div>
+    <p class="panel-msg" id="galleryMsg"></p>
+    <div class="dialog-actions">
+      <div class="grow">
+        <button class="btn btn-sm" type="button" id="galleryAdd">사진 추가</button>
+        <button class="btn btn-danger btn-sm" type="button" id="galleryDel">이 사진 삭제</button>
+      </div>
+      <button class="btn btn-ghost" type="button" id="galleryClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR -->
+<div class="overlay" id="qrOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <h2 id="qrTitle">QR 코드</h2>
+    <p class="dialog-sub" id="qrSub"></p>
+    <div class="qr-box" id="qrBox"></div>
+    <p class="qr-link mono" id="qrLink"></p>
+    <p class="field-error" id="qrWarn" style="margin:0 0 12px">QR 연결 주소를 설정하면 스캔했을 때 이 상황판이 열려요.</p>
+    <label for="qrBase">QR 연결 주소 (이 상황판의 링크)</label>
+    <div class="qr-set">
+      <input class="field" id="qrBase" placeholder="https://smileman03-del.github.io/Repository-name-or-inventory/equipment-board.html">
+      <button class="btn btn-ghost" type="button" id="qrBaseSave">주소 저장</button>
+    </div>
+    <div class="dialog-actions">
+      <div class="grow">
+        <button class="btn btn-ghost btn-sm" type="button" id="qrPng">QR 이미지 저장</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="qrLabel">라벨 파일 (인쇄용)</button>
+      </div>
+      <button class="btn" type="button" id="qrClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* QR code generator — qrcode-generator 2.0.4 (MIT, Kazuhiko Arase), inlined so QR creation never depends on a CDN. */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var APP = "의료장비 상황판";
+  var DEFAULT_DEPTS = ["진료실", "처치실", "블럭방", "영상의학과", "물리치료실", "수술실", "병동"];
+  var STATUSES = ["사용중", "점검중", "수리중", "대기"];
+  var PREVIEW_COUNT = 3;
+  var PHOTO_MAX_DIM = 1280;
+  var PHOTO_MAX_BYTES = 600 * 1024;
+  var BACKUP_PART_CHARS = 12000000; // keeps every photo backup file well under the 16 MiB save limit
+
+  function $(id) { return document.getElementById(id); }
+
+  var els = {
+    syncDot: $("syncDot"), syncText: $("syncText"), banner: $("banner"),
+    backupBanner: $("backupBanner"), backupBannerText: $("backupBannerText"), backupBannerBtn: $("backupBannerBtn"),
+    statTotal: $("statTotal"), statActive: $("statActive"), statWorking: $("statWorking"),
+    statDue: $("statDue"), statCost: $("statCost"),
+    search: $("search"), deptFilter: $("deptFilter"), statusFilter: $("statusFilter"),
+    viewCard: $("viewCard"), viewTable: $("viewTable"), labelsBtn: $("labelsBtn"),
+    addBtn: $("addBtn"), countNote: $("countNote"),
+    cards: $("cards"), tableCard: $("tableCard"), tbody: $("tbody"),
+    overlay: $("overlay"), dialogTitle: $("dialogTitle"), dialogSub: $("dialogSub"),
+    form: $("eqForm"), cancelBtn: $("cancelBtn"), formError: $("formError"),
+    rOverlay: $("repairOverlay"), rTitle: $("repairTitle"), rSub: $("repairSub"),
+    rForm: $("repairForm"), rCancel: $("repairCancel"), rError: $("repairError"),
+    gOverlay: $("galleryOverlay"), gTitle: $("galleryTitle"), gSub: $("gallerySub"), gMain: $("galleryMain"),
+    gThumbs: $("galleryThumbs"), gAdd: $("galleryAdd"), gDel: $("galleryDel"), gMsg: $("galleryMsg"), gClose: $("galleryClose"),
+    photoInput: $("photoInput"),
+    qOverlay: $("qrOverlay"), qTitle: $("qrTitle"), qSub: $("qrSub"), qBox: $("qrBox"), qLink: $("qrLink"),
+    qBase: $("qrBase"), qBaseSave: $("qrBaseSave"), qWarn: $("qrWarn"), qPng: $("qrPng"), qLabel: $("qrLabel"), qClose: $("qrClose"),
+    stoBar: $("stoBar"), stoText: $("stoText"), stoState: $("stoState"), stoDocs: $("stoDocs"),
+    stoOrphan: $("stoOrphan"), stoClean: $("stoClean"), stoRefresh: $("stoRefresh"),
+    bkLast: $("bkLast"), bkInterval: $("bkInterval"), bkPhotos: $("bkPhotos"), bkRun: $("bkRun"),
+    bkRestore: $("bkRestore"), bkMsg: $("bkMsg"), restoreInput: $("restoreInput")
+  };
+
+  var state = {
+    docs: [], repairs: [], photos: [], settings: {},
+    loadedEq: false, loadedRep: false, loadedPho: false,
+    editingId: null, repairCtx: null, galleryEq: null, gallerySel: null, qrEq: null,
+    expanded: {}, view: "card", busy: false,
+    usage: null, assetList: null,
+    focusEq: "",
+    filters: { search: "", dept: "전체", status: "전체" }
+  };
+
+  try {
+    var savedView = localStorage.getItem("eqboard-view");
+    if (savedView === "table" || savedView === "card") state.view = savedView;
+  } catch (e) { /* storage unavailable: keep default */ }
+
+  var equipmentCol = null, repairsCol = null, photosCol = null, settingsCol = null;
+  var assetsNs = null, downloadsNs = null;
+
+  var krw = new Intl.NumberFormat("ko-KR");
+  function fmtCost(n) { return "₩" + krw.format(Number(n) || 0); }
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n >= 1024) return Math.round(n / 1024) + " KB";
+    return n + " B";
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function stamp() {
+    var d = new Date();
+    function p(x) { return String(x).padStart(2, "0"); }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+  }
+  function daysBetween(fromISO, toISO) {
+    return Math.round((new Date(toISO + "T00:00:00") - new Date(fromISO + "T00:00:00")) / 86400000);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    var p = String(iso).split("-");
+    return p.length === 3 ? p[0] + "." + p[1] + "." + p[2] : iso;
+  }
+  function errMsg(err) { return err && err.message ? err.message : "알 수 없는 오류"; }
+  function blobUrl(id) { return window.__blobUrl ? window.__blobUrl(id) : ""; }
+  function safeName(s) { return String(s || "item").replace(/[^A-Za-z0-9_-]+/g, "_"); }
+
+
+  /* 삭제·복원은 관리자 PIN 확인 뒤에만 (병원 앱 공통 규칙) */
+  function adminDo(fn) { if (!window.HC || HC.isAdmin()) { fn(); } else { HC.requireAdmin(fn); } }
+
+  /* ---------- derived data ---------- */
+
+  function buildItems() {
+    var repByEq = {}, phoByEq = {};
+    state.repairs.forEach(function (r) { (repByEq[r.equipmentId] = repByEq[r.equipmentId] || []).push(r); });
+    state.photos.forEach(function (p) { (phoByEq[p.equipmentId] = phoByEq[p.equipmentId] || []).push(p); });
+    return state.docs.map(function (d) {
+      var list = (repByEq[d.id] || []).slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
+      var total = list.reduce(function (s, r) { return s + (Number(r.cost) || 0); }, 0);
+      var pics = (phoByEq[d.id] || []).slice().sort(function (a, b) { return (b.createdAt || "").localeCompare(a.createdAt || ""); });
+      return Object.assign({}, d, { rep: { list: list, total: total, last: list.length ? list[0].date : "" }, pics: pics });
+    });
+  }
+
+  function computeUrgency(doc) {
+    if (!doc.nextCheck) return null;
+    var diff = daysBetween(todayISO(), doc.nextCheck);
+    if (diff < 0) return { level: "crit", label: "지연 " + Math.abs(diff) + "일" };
+    if (diff <= 14) return { level: "warn", label: diff === 0 ? "오늘 예정" : "임박 " + diff + "일" };
+    return null;
+  }
+
+  function filteredSorted(items) {
+    var f = state.filters;
+    var q = f.search.trim().toLowerCase();
+    var rows = items.filter(function (d) {
+      if (f.dept !== "전체" && d.dept !== f.dept) return false;
+      if (f.status !== "전체" && d.status !== f.status) return false;
+      if (q) {
+        var hay = (d.name + " " + d.assetId + " " + (d.manager || "") + " " +
+          d.rep.list.map(function (r) { return (r.content || "") + " " + (r.vendor || ""); }).join(" ")).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    function rank(d) { var u = computeUrgency(d); return u ? (u.level === "crit" ? 0 : 1) : 2; }
+    rows.sort(function (a, b) {
+      var ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      return (a.name || "").localeCompare(b.name || "", "ko");
+    });
+    return rows;
+  }
+
+  /* ---------- markup helpers ---------- */
+
+  var ICONS = {
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
+    wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>'
+  };
+
+  function statusSelectHTML(doc) {
+    var opts = STATUSES.map(function (s) {
+      return '<option value="' + s + '"' + (doc.status === s ? " selected" : "") + ">" + s + "</option>";
+    }).join("");
+    return '<select class="status-pill status-' + esc(doc.status || "대기") + '" data-id="' + esc(doc.id) +
+      '" data-action="status" aria-label="상태 변경">' + opts + "</select>";
+  }
+
+  function urgencyBadge(u) { return u ? '<span class="badge ' + u.level + '">' + u.label + "</span>" : ""; }
+
+  function repairItemHTML(r) {
+    return '<li class="repair-item">' +
+      '<div><div class="repair-date mono">' + fmtDate(r.date) + "</div>" +
+      '<div class="repair-what">' + esc(r.content) + "</div>" +
+      (r.vendor ? '<div class="repair-vendor">' + esc(r.vendor) + "</div>" : "") + "</div>" +
+      '<div class="repair-side"><div class="repair-cost">' + fmtCost(r.cost) + "</div>" +
+      '<div class="repair-actions">' +
+        '<button class="icon-btn sm" type="button" data-action="edit-repair" data-rid="' + esc(r.id) + '" title="수리 내역 수정" aria-label="수리 내역 수정">' + ICONS.edit + "</button>" +
+        '<button class="icon-btn sm danger" type="button" data-action="delete-repair" data-rid="' + esc(r.id) + '" title="수리 내역 삭제" aria-label="수리 내역 삭제">' + ICONS.trash + "</button>" +
+      "</div></div></li>";
+  }
+
+  function photoAreaHTML(d) {
+    var eid = esc(d.id);
+    if (d.pics.length) {
+      return '<div class="card-photo"><button type="button" class="photo-open" data-action="gallery" data-id="' + eid + '" aria-label="사진 보기">' +
+        '<img src="' + blobUrl(d.pics[0].assetId) + '" alt="' + esc(d.name) + ' 사진" loading="lazy"></button>' +
+        '<span class="photo-count">사진 ' + d.pics.length + "장</span></div>";
+    }
+    return '<div class="card-photo empty"><button type="button" class="photo-open" data-action="gallery" data-id="' + eid + '">' +
+      ICONS.camera + "<span>" + (assetsNs ? "사진 추가" : "등록된 사진 없음") + "</span></button></div>";
+  }
+
+  function cardHTML(d) {
+    var u = computeUrgency(d);
+    var rep = d.rep;
+    var eid = esc(d.id);
+    var open = !!state.expanded[d.id];
+    var shown = open ? rep.list : rep.list.slice(0, PREVIEW_COUNT);
+    var listHTML = shown.length
+      ? '<ul class="repair-list">' + shown.map(repairItemHTML).join("") + "</ul>"
+      : '<p class="repair-empty">등록된 수리 내역이 없습니다.</p>';
+    var toggle = rep.list.length > PREVIEW_COUNT
+      ? '<button class="link-btn" type="button" data-action="toggle" data-id="' + eid + '">' +
+        (open ? "접기" : "전체 " + rep.list.length + "건 보기") + "</button>"
+      : "<span></span>";
+
+    return '<article class="card" data-card-id="' + eid + '">' + photoAreaHTML(d) +
+      '<div class="card-head">' +
+        '<div class="card-top">' + statusSelectHTML(d) +
+          '<div class="card-actions">' +
+            '<button class="icon-btn" type="button" data-action="qr" data-id="' + eid + '" title="QR 코드" aria-label="QR 코드">' + ICONS.qr + "</button>" +
+            '<button class="icon-btn" type="button" data-action="edit" data-id="' + eid + '" title="장비 수정" aria-label="장비 수정">' + ICONS.edit + "</button>" +
+            '<button class="icon-btn danger" type="button" data-action="delete" data-id="' + eid + '" title="장비 삭제" aria-label="장비 삭제">' + ICONS.trash + "</button>" +
+          "</div></div>" +
+        '<div><h2 class="card-title">' + esc(d.name) + '</h2><div class="card-sub"><span class="mono">' + esc(d.assetId) + "</span> · " + esc(d.dept) + "</div></div>" +
+      "</div>" +
+      '<dl class="card-meta">' +
+        "<div><dt>담당자</dt><dd>" + esc(d.manager || "—") + "</dd></div>" +
+        '<div><dt>마지막 점검</dt><dd class="mono">' + fmtDate(d.lastCheck) + "</dd></div>" +
+        "<div><dt>다음 점검</dt><dd><span>" + fmtDate(d.nextCheck) + "</span>" + urgencyBadge(u) + "</dd></div>" +
+      "</dl>" +
+      (d.note ? '<p class="card-note">' + esc(d.note) + "</p>" : "") +
+      '<section class="repairs" aria-label="수리 내역">' +
+        '<div class="repairs-head"><h3>수리 내역 · ' + rep.list.length + "건</h3>" +
+          '<div><div class="repairs-total-label">누적 수리비용</div><div class="repairs-total mono">' + fmtCost(rep.total) + "</div></div></div>" +
+        listHTML +
+        '<div class="repairs-foot">' + toggle +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="add-repair" data-id="' + eid + '">+ 수리 내역 추가</button></div>' +
+      "</section>" +
+    "</article>";
+  }
+
+  function rowHTML(d) {
+    var u = computeUrgency(d);
+    var eid = esc(d.id);
+    var thumb = d.pics.length
+      ? '<button type="button" class="thumb" data-action="gallery" data-id="' + eid + '" aria-label="사진 보기"><img src="' + blobUrl(d.pics[0].assetId) + '" alt="" loading="lazy"></button>'
+      : "";
+    return '<tr data-card-id="' + eid + '">' +
+      '<td data-label="상태">' + statusSelectHTML(d) + "</td>" +
+      '<td class="eq-name-cell" data-label="장비"><div class="eq-cell">' + thumb + '<div><div class="eq-name">' + esc(d.name) + '</div><div class="eq-id mono">' + esc(d.assetId) + "</div></div></div></td>" +
+      '<td data-label="부서">' + esc(d.dept) + "</td>" +
+      '<td class="mono" data-label="마지막 점검">' + fmtDate(d.lastCheck) + "</td>" +
+      '<td data-label="다음 점검"><div class="next-check"><span>' + fmtDate(d.nextCheck) + "</span>" + urgencyBadge(u) + "</div></td>" +
+      '<td class="mono" data-label="마지막 수리">' + fmtDate(d.rep.last) + "</td>" +
+      '<td class="cost" data-label="누적 수리비용"><span>' + fmtCost(d.rep.total) + '</span><span class="eq-id">' + d.rep.list.length + "건</span></td>" +
+      '<td data-label="담당자">' + esc(d.manager) + "</td>" +
+      '<td class="note-cell" data-label="비고">' + esc(d.note || "—") + "</td>" +
+      '<td class="actions-cell" data-label="관리"><div class="row-actions">' +
+        '<button class="icon-btn" type="button" data-action="gallery" data-id="' + eid + '" title="사진" aria-label="사진">' + ICONS.camera + "</button>" +
+        '<button class="icon-btn" type="button" data-action="qr" data-id="' + eid + '" title="QR 코드" aria-label="QR 코드">' + ICONS.qr + "</button>" +
+        '<button class="icon-btn" type="button" data-action="add-repair" data-id="' + eid + '" title="수리 내역 추가" aria-label="수리 내역 추가">' + ICONS.wrench + "</button>" +
+        '<button class="icon-btn" type="button" data-action="edit" data-id="' + eid + '" title="수정" aria-label="수정">' + ICONS.edit + "</button>" +
+        '<button class="icon-btn danger" type="button" data-action="delete" data-id="' + eid + '" title="삭제" aria-label="삭제">' + ICONS.trash + "</button>" +
+      "</div></td></tr>";
+  }
+
+  /* ---------- render ---------- */
+
+  function updateDeptOptions() {
+    var set = {};
+    /* the managed department list is merged in allDeptsForFilter() */
+    state.docs.forEach(function (d) { if (d.dept) set[d.dept] = true; });
+    var list = allDeptsForFilter();
+    var current = els.deptFilter.value || "전체";
+    els.deptFilter.innerHTML = '<option value="전체">전체 부서</option>' +
+      list.map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + "</option>"; }).join("");
+    els.deptFilter.value = (current === "전체" || list.indexOf(current) >= 0) ? current : "전체";
+    fillDeptSelect();
+    renderDeptManager();
+  }
+
+  function renderStats(items) {
+    els.statTotal.textContent = items.length;
+    els.statActive.textContent = items.filter(function (d) { return d.status === "사용중"; }).length;
+    els.statWorking.textContent = items.filter(function (d) { return d.status === "점검중" || d.status === "수리중"; }).length;
+    els.statDue.textContent = items.filter(function (d) { return computeUrgency(d) !== null; }).length;
+    els.statCost.textContent = fmtCost(items.reduce(function (s, d) { return s + d.rep.total; }, 0));
+  }
+
+  function resetFilters() {
+    state.filters = { search: "", dept: "전체", status: "전체" };
+    els.search.value = "";
+    els.deptFilter.value = "전체";
+    els.statusFilter.value = "전체";
+  }
+
+  function render() {
+    updateDeptOptions();
+    var items = buildItems();
+    renderStats(items);
+    var loaded = state.loadedEq && state.loadedRep && state.loadedPho;
+
+    // QR deep link: make sure the target card is visible before drawing.
+    var target = null;
+    if (state.focusEq && loaded) {
+      target = items.find(function (d) { return d.id === state.focusEq || d.assetId === state.focusEq; }) || null;
+      if (target) {
+        if (state.view !== "card") state.view = "card";
+        var okFilter = filteredSorted(items).some(function (d) { return d.id === target.id; });
+        if (!okFilter) resetFilters();
+      }
+    }
+
+    var rows = filteredSorted(items);
+    var isCard = state.view === "card";
+
+    els.cards.style.display = isCard ? "" : "none";
+    els.tableCard.style.display = isCard ? "none" : "";
+    els.viewCard.setAttribute("aria-pressed", isCard ? "true" : "false");
+    els.viewTable.setAttribute("aria-pressed", isCard ? "false" : "true");
+
+    var msg = "";
+    if (!loaded) msg = "불러오는 중…";
+    else if (rows.length === 0) msg = state.docs.length === 0
+      ? "등록된 장비가 없습니다. ‘+ 장비 추가’로 첫 장비를 등록하세요."
+      : "조건에 맞는 장비가 없습니다.";
+
+    if (isCard) {
+      els.cards.innerHTML = msg ? '<div class="empty-state">' + msg + "</div>" : rows.map(cardHTML).join("");
+    } else {
+      els.tbody.innerHTML = msg
+        ? '<tr><td colspan="10" class="empty-state">' + msg + "</td></tr>"
+        : rows.map(rowHTML).join("");
+    }
+    els.countNote.textContent = loaded ? "전체 " + state.docs.length + "건 중 " + rows.length + "건 표시" : "";
+
+    if (target) {
+      var node = document.querySelector('[data-card-id="' + (window.CSS && CSS.escape ? CSS.escape(target.id) : target.id) + '"]');
+      if (node) {
+        state.focusEq = "";
+        node.classList.add("flash");
+        try { node.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { node.scrollIntoView(); }
+        setTimeout(function () { node.classList.remove("flash"); }, 2600);
+      }
+    } else if (state.focusEq && loaded) {
+      state.focusEq = ""; // unknown id: just show the board
+    }
+
+    renderPanels();
+    if (state.galleryEq) renderGallery();
+    if (state.qrEq) renderQR();
+  }
+
+  /* ---------- storage + backup panels ---------- */
+
+  function renderPanels() {
+    var nDocs = state.docs.length + state.repairs.length + state.photos.length + Object.keys(state.settings).length;
+    els.stoDocs.textContent = "저장된 항목 " + krw.format(nDocs) + "건 (장비 " + state.docs.length + " · 수리 내역 " + state.repairs.length + " · 사진 " + state.photos.length + ")";
+
+    var u = state.usage;
+    if (!assetsNs) {
+      els.stoBar.style.width = "0%";
+      els.stoBar.className = "meter-fill";
+      els.stoText.textContent = "사진 용량은 편집 권한이 있는 사용자에게만 표시돼요.";
+      els.stoState.textContent = "";
+      els.stoOrphan.textContent = "";
+      els.stoClean.hidden = true;
+      els.stoRefresh.hidden = true;
+    } else if (!u) {
+      els.stoText.textContent = "사진 용량 확인 중…";
+      els.stoRefresh.hidden = false;
+    } else {
+      var pctBytes = u.maxBytes ? u.bytes / u.maxBytes : 0;
+      var pctFiles = u.maxFiles ? u.files / u.maxFiles : 0;
+      var pct = Math.max(pctBytes, pctFiles);
+      var cls = pct >= 0.95 ? "crit" : pct >= 0.8 ? "warn" : "ok";
+      var label = pct >= 0.95 ? "거의 가득 참" : pct >= 0.8 ? "여유 적음" : "여유 있음";
+      els.stoBar.style.width = Math.min(100, Math.max(pct * 100, u.bytes ? 1.5 : 0)).toFixed(1) + "%";
+      els.stoBar.className = "meter-fill " + cls;
+      els.stoText.textContent = "사진 " + fmtBytes(u.bytes) + " / " + fmtBytes(u.maxBytes) + " · 파일 " + krw.format(u.files) + " / " + krw.format(u.maxFiles) + "개";
+      els.stoState.textContent = label + " (" + (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + "% 사용)";
+      els.stoState.className = "meter-state " + cls;
+      els.stoRefresh.hidden = false;
+
+      var orphans = orphanAssets();
+      if (orphans.length && state.loadedPho) {
+        var ob = orphans.reduce(function (s, a) { return s + (a.sizeBytes || 0); }, 0);
+        els.stoOrphan.textContent = "어느 장비에도 연결되지 않은 파일 " + orphans.length + "개 (" + fmtBytes(ob) + ")";
+        els.stoClean.hidden = false;
+      } else {
+        els.stoOrphan.textContent = "";
+        els.stoClean.hidden = true;
+      }
+    }
+
+    // backup
+    var b = state.settings.backup || {};
+    var interval = Number(b.intervalDays) || 7;
+    els.bkInterval.value = String(interval);
+    var days = backupAgeDays();
+    if (!b.lastBackupAt) {
+      els.bkLast.textContent = "백업 기록 없음";
+    } else {
+      els.bkLast.textContent = "마지막 백업 " + fmtDate(String(b.lastBackupAt).slice(0, 10)) + " (" + (days === 0 ? "오늘" : days + "일 전") + ")" +
+        (b.photosIncluded === false ? " · 사진 제외" : "");
+    }
+    var overdue = !b.lastBackupAt || days >= interval;
+    var loaded = state.loadedEq && state.loadedRep && state.loadedPho;
+    els.backupBanner.classList.toggle("show", overdue && loaded && !!settingsCol);
+    els.backupBannerText.textContent = !b.lastBackupAt
+      ? "아직 백업한 기록이 없어요. 지금 한 번 백업해 두세요."
+      : "마지막 백업 이후 " + days + "일이 지났어요 (설정한 주기 " + interval + "일).";
+    els.bkRun.disabled = state.busy || !downloadsNs;
+    els.bkRestore.disabled = state.busy;
+    els.bkPhotos.disabled = state.busy;
+  }
+
+  function backupAgeDays() {
+    var b = state.settings.backup || {};
+    if (!b.lastBackupAt) return Infinity;
+    return Math.max(0, Math.floor((Date.now() - new Date(b.lastBackupAt).getTime()) / 86400000));
+  }
+
+  function orphanAssets() {
+    if (!state.assetList) return [];
+    var used = {};
+    state.photos.forEach(function (p) { used[p.assetId] = true; });
+    return state.assetList.filter(function (a) { return !used[a.id] && a.contentType.indexOf("image/") === 0; });
+  }
+
+  function refreshUsage() {
+    if (!assetsNs) return Promise.resolve();
+    return assetsNs.list().then(function (res) {
+      state.usage = res.usage;
+      state.assetList = res.assets;
+      renderPanels();
+    }).catch(function () { /* keep the last known numbers */ });
+  }
+
+  function setBkMsg(text, kind) {
+    els.bkMsg.textContent = text || "";
+    els.bkMsg.className = "panel-msg" + (kind ? " " + kind : "");
+  }
+
+  /* ---------- equipment dialog ---------- */
+
+  function openModal(doc) {
+    state.editingId = doc ? doc.id : null;
+    els.dialogTitle.textContent = doc ? "장비 정보 수정" : "장비 추가";
+    els.dialogSub.textContent = doc ? "저장하면 모든 사용자에게 즉시 반영됩니다." : "새 장비 정보를 입력하세요.";
+    els.formError.classList.remove("show");
+    $("f-name").value = doc ? doc.name || "" : "";
+    $("f-assetId").value = doc ? doc.assetId || "" : "";
+    fillDeptSelect(doc ? doc.dept || "" : "");
+    $("f-dept").value = doc ? doc.dept || "" : "";
+    $("f-status").value = doc ? doc.status || "사용중" : "사용중";
+    $("f-manager").value = doc ? doc.manager || "" : "";
+    $("f-lastCheck").value = doc ? doc.lastCheck || "" : "";
+    $("f-nextCheck").value = doc ? doc.nextCheck || "" : "";
+    $("f-note").value = doc ? doc.note || "" : "";
+    els.overlay.classList.add("show");
+    $("f-name").focus();
+  }
+  function closeModal() { els.overlay.classList.remove("show"); state.editingId = null; }
+
+  function setBusyBtn(btn, busy) { btn.disabled = busy; btn.textContent = busy ? "저장 중…" : "저장"; }
+
+  els.form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("f-name").value.trim();
+    var assetId = $("f-assetId").value.trim();
+    if (!name || !assetId) { els.formError.classList.add("show"); return; }
+    els.formError.classList.remove("show");
+    if (!equipmentCol) { closeModal(); return; }
+
+    var payload = {
+      name: name, assetId: assetId,
+      dept: $("f-dept").value.trim() || "미지정",
+      status: $("f-status").value,
+      manager: $("f-manager").value.trim(),
+      lastCheck: $("f-lastCheck").value || "",
+      nextCheck: $("f-nextCheck").value || "",
+      note: $("f-note").value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+    var btn = $("saveBtn");
+    setBusyBtn(btn, true);
+    var task = state.editingId ? equipmentCol.doc(state.editingId).update(payload) : equipmentCol.add(payload);
+    task.then(function () { setBusyBtn(btn, false); closeModal(); })
+      .catch(function (err) { setBusyBtn(btn, false); alert("저장하지 못했습니다: " + errMsg(err)); });
+  });
+  els.cancelBtn.addEventListener("click", closeModal);
+  els.overlay.addEventListener("click", function (e) { if (e.target === els.overlay) closeModal(); });
+
+  /* ---------- repair dialog ---------- */
+
+  function openRepair(eqId, repair) {
+    var eq = state.docs.find(function (d) { return d.id === eqId; });
+    if (!eq) return;
+    state.repairCtx = { eqId: eqId, id: repair ? repair.id : null };
+    els.rTitle.textContent = repair ? "수리 내역 수정" : "수리 내역 추가";
+    els.rSub.textContent = eq.name + " · " + eq.assetId;
+    els.rError.classList.remove("show");
+    $("r-date").value = repair ? repair.date || "" : todayISO();
+    $("r-what").value = repair ? repair.content || "" : "";
+    $("r-vendor").value = repair ? repair.vendor || "" : "";
+    $("r-cost").value = repair ? (Number(repair.cost) || 0) : "";
+    els.rOverlay.classList.add("show");
+    $("r-what").focus();
+  }
+  function closeRepair() { els.rOverlay.classList.remove("show"); state.repairCtx = null; }
+
+  els.rForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var ctx = state.repairCtx;
+    var date = $("r-date").value;
+    var content = $("r-what").value.trim();
+    if (!ctx || !date || !content) { els.rError.classList.add("show"); return; }
+    els.rError.classList.remove("show");
+    if (!repairsCol) { closeRepair(); return; }
+    var payload = {
+      equipmentId: ctx.eqId, date: date, content: content,
+      vendor: $("r-vendor").value.trim(),
+      cost: Math.max(0, Number($("r-cost").value) || 0),
+      updatedAt: new Date().toISOString()
+    };
+    var btn = $("repairSave");
+    setBusyBtn(btn, true);
+    var task = ctx.id ? repairsCol.doc(ctx.id).update(payload) : repairsCol.add(payload);
+    task.then(function () { setBusyBtn(btn, false); closeRepair(); })
+      .catch(function (err) { setBusyBtn(btn, false); alert("저장하지 못했습니다: " + errMsg(err)); });
+  });
+  els.rCancel.addEventListener("click", closeRepair);
+  els.rOverlay.addEventListener("click", function (e) { if (e.target === els.rOverlay) closeRepair(); });
+
+  /* ---------- photos ---------- */
+
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("이미지를 읽을 수 없습니다 (" + file.name + ")")); };
+      img.src = url;
+    });
+  }
+  function canvasBlob(canvas, type, q) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error("이미지 변환에 실패했습니다")); }, type, q);
+    });
+  }
+  async function compressImage(file) {
+    var img = await loadImage(file);
+    var scale = Math.min(1, PHOTO_MAX_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.max(1, Math.round(img.naturalWidth * scale));
+    var h = Math.max(1, Math.round(img.naturalHeight * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    var q = 0.82, blob = null;
+    for (var i = 0; i < 4; i++) {
+      blob = await canvasBlob(canvas, "image/jpeg", q);
+      if (blob.size <= PHOTO_MAX_BYTES) break;
+      q -= 0.1;
+    }
+    return blob;
+  }
+
+  function setGMsg(text, kind) { els.gMsg.textContent = text || ""; els.gMsg.className = "panel-msg" + (kind ? " " + kind : ""); }
+
+  function openGallery(eqId) {
+    state.galleryEq = eqId;
+    state.gallerySel = null;
+    setGMsg("");
+    els.gOverlay.classList.add("show");
+    renderGallery();
+  }
+  function closeGallery() { els.gOverlay.classList.remove("show"); state.galleryEq = null; state.gallerySel = null; }
+
+  function renderGallery() {
+    var eq = buildItems().find(function (d) { return d.id === state.galleryEq; });
+    if (!eq) { closeGallery(); return; }
+    els.gTitle.textContent = eq.name + " 사진";
+    els.gSub.textContent = eq.assetId + " · " + eq.dept + " · " + eq.pics.length + "장";
+    if (!eq.pics.some(function (p) { return p.id === state.gallerySel; })) state.gallerySel = eq.pics.length ? eq.pics[0].id : null;
+    var sel = eq.pics.find(function (p) { return p.id === state.gallerySel; });
+    els.gMain.innerHTML = sel
+      ? '<img src="' + blobUrl(sel.assetId) + '" alt="' + esc(eq.name) + ' 사진">'
+      : '<div class="gallery-empty">' + ICONS.camera + "<p>" + (assetsNs ? "아직 등록된 사진이 없어요. ‘사진 추가’로 촬영하거나 갤러리에서 고르세요." : "등록된 사진이 없어요.") + "</p></div>";
+    els.gThumbs.innerHTML = eq.pics.map(function (p) {
+      return '<button type="button" class="gthumb' + (p.id === state.gallerySel ? " on" : "") + '" data-pid="' + esc(p.id) + '" aria-label="사진 선택"><img src="' + blobUrl(p.assetId) + '" alt="" loading="lazy"></button>';
+    }).join("");
+    els.gAdd.hidden = !assetsNs;
+    els.gDel.hidden = !assetsNs || !sel;
+    els.gAdd.disabled = state.busy;
+    els.gDel.disabled = state.busy;
+  }
+
+  els.gThumbs.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pid]");
+    if (!b) return;
+    state.gallerySel = b.getAttribute("data-pid");
+    renderGallery();
+  });
+  els.gAdd.addEventListener("click", function () { els.photoInput.value = ""; els.photoInput.click(); });
+  els.gClose.addEventListener("click", closeGallery);
+  els.gOverlay.addEventListener("click", function (e) { if (e.target === els.gOverlay) closeGallery(); });
+
+  els.photoInput.addEventListener("change", async function () {
+    var files = Array.prototype.slice.call(els.photoInput.files || []);
+    var eqId = state.galleryEq;
+    if (!files.length || !eqId || !assetsNs || !photosCol) return;
+    state.busy = true; renderGallery(); renderPanels();
+    var ok = 0, fail = 0, lastErr = "";
+    for (var i = 0; i < files.length; i++) {
+      setGMsg("업로드 중… " + (i + 1) + " / " + files.length);
+      var uploaded = null;
+      try {
+        var blob = await compressImage(files[i]);
+        uploaded = await assetsNs.upload(blob);
+        await photosCol.add({ equipmentId: eqId, assetId: uploaded.id, sizeBytes: uploaded.sizeBytes, createdAt: new Date().toISOString() });
+        ok++;
+      } catch (err) {
+        fail++;
+        lastErr = err && err.code === "quota_or_state" ? "저장 용량이 가득 찼어요. 사진을 정리한 뒤 다시 시도하세요."
+          : err && err.code === "too_large" ? "파일이 너무 큽니다."
+          : errMsg(err);
+        if (uploaded) { try { await assetsNs.delete(uploaded.id); } catch (e2) { /* orphan is shown in the storage panel */ } }
+        if (err && err.code === "quota_or_state") break;
+      }
+    }
+    state.busy = false;
+    setGMsg(fail ? ("사진 " + ok + "장 추가, " + fail + "장 실패 — " + lastErr) : ("사진 " + ok + "장을 추가했어요."), fail ? "bad" : "good");
+    await refreshUsage();
+    renderGallery(); renderPanels();
+  });
+
+  els.gDel.addEventListener("click", function () { adminDo(delPhotoNow); });
+  async function delPhotoNow() {
+    var sel = state.photos.find(function (p) { return p.id === state.gallerySel; });
+    if (!sel || !assetsNs || !photosCol) return;
+    if (!confirm("이 사진을 삭제할까요? 모든 사용자에게서 삭제되며 되돌릴 수 없습니다.")) return;
+    state.busy = true; renderGallery();
+    try {
+      await photosCol.doc(sel.id).delete();
+      await assetsNs.delete(sel.assetId);
+      setGMsg("사진을 삭제했어요.", "good");
+    } catch (err) {
+      setGMsg("삭제하지 못했습니다: " + errMsg(err), "bad");
+    }
+    state.busy = false;
+    await refreshUsage();
+    renderGallery(); renderPanels();
+  }
+
+  els.stoClean.addEventListener("click", async function () {
+    var orphans = orphanAssets();
+    if (!orphans.length || !assetsNs) return;
+    if (state.busy) return;
+    if (!confirm("장비에 연결되지 않은 사진 파일 " + orphans.length + "개를 영구 삭제할까요? 되돌릴 수 없습니다.")) return;
+    state.busy = true; renderPanels();
+    var n = 0;
+    for (var i = 0; i < orphans.length; i++) {
+      try { await assetsNs.delete(orphans[i].id); n++; } catch (e) { /* skip */ }
+    }
+    state.busy = false;
+    setBkMsg("사용하지 않는 파일 " + n + "개를 삭제했어요.", "good");
+    await refreshUsage();
+    renderPanels();
+  });
+  els.stoRefresh.addEventListener("click", function () { refreshUsage(); });
+
+  // A photo that cannot be loaded (deleted asset) falls back to a text placeholder.
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "IMG" && t.closest && (t.closest(".card-photo") || t.closest(".gallery-main") || t.closest(".thumb") || t.closest(".gthumb"))) {
+      t.style.display = "none";
+      var host = t.parentElement;
+      if (host && !host.classList.contains("broken")) host.classList.add("broken");
+    }
+  }, true);
+
+  /* ---------- QR ---------- */
+
+  function qrLinkFor(eq) {
+    var base = ((state.settings.qr || {}).baseUrl || (location.protocol.indexOf("http") === 0 ? location.origin + location.pathname : "")).trim();
+    if (!base) return "";
+    return base.replace(/#.*$/, "") + "#eq=" + encodeURIComponent(eq.id);
+  }
+  function qrPayload(eq) { return qrLinkFor(eq) || eq.assetId; }
+
+  function qrMatrix(text) {
+    if (typeof qrcode !== "function") return null;
+    try {
+      if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs["UTF-8"]) qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+      var q = qrcode(0, "M");
+      q.addData(text);
+      q.make();
+      return q;
+    } catch (e) { return null; }
+  }
+  function qrSvg(text, px) {
+    var q = qrMatrix(text);
+    if (!q) return "";
+    var n = q.getModuleCount(), quiet = 2, size = n + quiet * 2, d = "";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      if (q.isDark(r, c)) d += "M" + (c + quiet) + " " + (r + quiet) + "h1v1h-1z";
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size + '" width="' + px + '" height="' + px +
+      '" shape-rendering="crispEdges" role="img" aria-label="QR 코드"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+  async function qrPngBlob(text) {
+    var q = qrMatrix(text);
+    if (!q) throw new Error("QR 코드를 만들 수 없습니다");
+    var n = q.getModuleCount(), quiet = 4, cell = 10, size = (n + quiet * 2) * cell;
+    var canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#000";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      if (q.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+    }
+    return canvasBlob(canvas, "image/png");
+  }
+
+  function openQR(eqId) { state.qrEq = eqId; els.qOverlay.classList.add("show"); renderQR(); }
+  function closeQR() { els.qOverlay.classList.remove("show"); state.qrEq = null; }
+
+  function renderQR() {
+    var eq = state.docs.find(function (d) { return d.id === state.qrEq; });
+    if (!eq) { closeQR(); return; }
+    els.qTitle.textContent = eq.name;
+    els.qSub.textContent = eq.assetId + " · " + eq.dept;
+    var svg = qrSvg(qrPayload(eq), 220);
+    els.qBox.innerHTML = svg || '<p class="qr-fail">이 화면에서는 QR 코드를 만들 수 없어요.</p>';
+    var link = qrLinkFor(eq);
+    els.qLink.textContent = link || "연결 주소가 없어 관리번호만 QR에 담겨요.";
+    els.qWarn.classList.toggle("show", !link);
+    if (document.activeElement !== els.qBase) els.qBase.value = (state.settings.qr || {}).baseUrl || "";
+    els.qPng.disabled = !svg || !downloadsNs;
+    els.qLabel.disabled = !svg || !downloadsNs;
+  }
+
+  els.qBaseSave.addEventListener("click", function () {
+    if (!settingsCol) return;
+    var v = els.qBase.value.trim();
+    if (v && !/^https?:\/\//i.test(v)) { alert("주소는 https:// 로 시작해야 합니다."); return; }
+    settingsCol.doc("qr").set({ baseUrl: v, updatedAt: new Date().toISOString() })
+      .catch(function (err) { alert("저장하지 못했습니다: " + errMsg(err)); });
+  });
+  els.qClose.addEventListener("click", closeQR);
+  els.qOverlay.addEventListener("click", function (e) { if (e.target === els.qOverlay) closeQR(); });
+
+  function saveFile(filename, data) {
+    if (!downloadsNs) return Promise.reject({ code: "unavailable", message: "이 화면에서는 파일 저장을 사용할 수 없습니다." });
+    return downloadsNs.save({ filename: filename, data: data });
+  }
+  function saveErrText(err) {
+    if (err && err.code === "declined") return "저장을 취소했어요.";
+    if (err && err.code === "too_large") return "파일이 너무 커서 저장할 수 없어요.";
+    return "저장하지 못했습니다: " + errMsg(err);
+  }
+
+  els.qPng.addEventListener("click", async function () {
+    var eq = state.docs.find(function (d) { return d.id === state.qrEq; });
+    if (!eq) return;
+    try { await saveFile("QR_" + safeName(eq.assetId) + ".png", await qrPngBlob(qrPayload(eq))); }
+    catch (err) { if (!err || err.code !== "declined") alert(saveErrText(err)); }
+  });
+
+  function labelSheetHTML(list) {
+    var cells = list.map(function (eq) {
+      return '<div class="label">' + qrSvg(qrPayload(eq), 100) +
+        '<div class="txt"><b>' + esc(eq.name) + "</b><span>" + esc(eq.assetId) + "</span><span>" + esc(eq.dept) + "</span></div></div>";
+    }).join("");
+    return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>QR 라벨</title><style>' +
+      "@page{size:A4;margin:10mm}body{margin:0;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#000}" +
+      ".note{padding:10px 14px;background:#eef;font-size:13px}.sheet{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm;padding:6mm}" +
+      ".label{display:flex;gap:4mm;align-items:center;border:1px dashed #888;padding:3mm;height:36mm;break-inside:avoid;box-sizing:border-box}" +
+      ".label svg{width:28mm;height:28mm;flex:none}.txt{display:flex;flex-direction:column;gap:1mm;min-width:0}" +
+      ".txt b{font-size:13pt;overflow-wrap:anywhere}.txt span{font-size:10pt;color:#333;overflow-wrap:anywhere}" +
+      "@media print{.note{display:none}.sheet{padding:0}}</style></head><body>" +
+      '<div class="note">인쇄하려면 Ctrl+P (모바일은 공유 → 인쇄)를 사용하세요. 점선 라벨을 오려 장비에 붙이면 됩니다.</div>' +
+      '<div class="sheet">' + cells + "</div></body></html>";
+  }
+
+  els.qLabel.addEventListener("click", async function () {
+    var eq = state.docs.find(function (d) { return d.id === state.qrEq; });
+    if (!eq) return;
+    try { await saveFile("QR_label_" + safeName(eq.assetId) + ".html", labelSheetHTML([eq])); }
+    catch (err) { if (!err || err.code !== "declined") alert(saveErrText(err)); }
+  });
+
+  els.labelsBtn.addEventListener("click", async function () {
+    var rows = filteredSorted(buildItems());
+    if (!rows.length) { alert("라벨로 만들 장비가 없습니다. 검색·필터 조건을 확인하세요."); return; }
+    if (!(state.settings.qr || {}).baseUrl && location.protocol.indexOf("http") !== 0 && !confirm("QR 연결 주소가 설정되지 않아 관리번호만 QR에 담깁니다. 그래도 만들까요?\n(장비 카드의 QR 창에서 주소를 설정할 수 있어요)")) return;
+    try { await saveFile("QR_labels_" + stamp() + ".html", labelSheetHTML(rows)); }
+    catch (err) { if (!err || err.code !== "declined") alert(saveErrText(err)); }
+  });
+
+  /* ---------- backup + restore ---------- */
+
+  function stripId(o) { return Object.assign({}, o); }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { var s = String(fr.result); resolve(s.slice(s.indexOf(",") + 1)); };
+      fr.onerror = function () { reject(new Error("사진을 읽을 수 없습니다")); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function base64ToBlob(b64, type) {
+    var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: type || "image/jpeg" });
+  }
+
+  async function runBackup() {
+    if (state.busy || !downloadsNs) return;
+    var withPhotos = els.bkPhotos.checked && state.photos.length > 0;
+    state.busy = true; renderPanels();
+    var filesSaved = 0, photosOk = true;
+    var ts = stamp();
+    try {
+      var data = {
+        app: APP, format: 1, kind: "data", exportedAt: new Date().toISOString(),
+        equipment: state.docs.map(stripId), repairs: state.repairs.map(stripId), photos: state.photos.map(stripId),
+        settings: { qr: state.settings.qr || null, backup: state.settings.backup || null }
+      };
+      setBkMsg("장비·수리 내역 파일을 저장하는 중…");
+      await saveFile("equipment-data-" + ts + ".json", JSON.stringify(data, null, 1));
+      filesSaved++;
+
+      if (withPhotos) {
+        // plan parts from the recorded sizes (base64 is ~4/3 of the bytes)
+        var parts = [], cur = [], curLen = 0;
+        state.photos.forEach(function (p) {
+          var approx = Math.ceil(((Number(p.sizeBytes) || 300000) * 4) / 3) + 400;
+          if (cur.length && curLen + approx > BACKUP_PART_CHARS) { parts.push(cur); cur = []; curLen = 0; }
+          cur.push(p); curLen += approx;
+        });
+        if (cur.length) parts.push(cur);
+        var skipped = 0;
+        for (var i = 0; i < parts.length; i++) {
+          setBkMsg("사진 파일 준비 중… (" + (i + 1) + " / " + parts.length + ")");
+          var entries = [];
+          for (var j = 0; j < parts[i].length; j++) {
+            var p = parts[i][j];
+            try {
+              var res = await fetch(blobUrl(p.assetId));
+              if (!res.ok) throw new Error("missing");
+              var blob = await res.blob();
+              entries.push({ photo: stripId(p), contentType: blob.type || "image/jpeg", data: await blobToBase64(blob) });
+            } catch (e) { skipped++; }
+          }
+          if (entries.length) {
+            setBkMsg("사진 파일 저장 중… (" + (i + 1) + " / " + parts.length + ")");
+            await saveFile("equipment-photos-" + ts + "-" + (i + 1) + "of" + parts.length + ".json",
+              JSON.stringify({ app: APP, format: 1, kind: "photos", part: i + 1, of: parts.length, exportedAt: data.exportedAt, photos: entries }));
+            filesSaved++;
+          }
+        }
+        if (skipped) photosOk = false;
+      }
+      var prev = state.settings.backup || {};
+      if (settingsCol) {
+        await settingsCol.doc("backup").set({
+          intervalDays: Number(prev.intervalDays) || 7,
+          lastBackupAt: new Date().toISOString(),
+          photosIncluded: withPhotos && photosOk
+        });
+      }
+      setBkMsg("백업 완료 — 파일 " + filesSaved + "개를 저장했어요. 안전한 곳(USB, 공유 드라이브 등)에 보관하세요." + (photosOk ? "" : " 일부 사진은 읽지 못해 제외됐어요."), photosOk ? "good" : "warn");
+    } catch (err) {
+      setBkMsg(filesSaved ? ("백업이 중간에 멈췄어요 (" + filesSaved + "개 저장됨). " + saveErrText(err)) : saveErrText(err), "bad");
+    }
+    state.busy = false;
+    renderPanels();
+  }
+
+  async function writeAll(col, docs, label) {
+    var done = 0;
+    for (var i = 0; i < docs.length; i += 5) {
+      var chunk = docs.slice(i, i + 5);
+      await Promise.all(chunk.map(function (d) {
+        var body = Object.assign({}, d); var id = body.id; delete body.id;
+        return col.doc(id).set(body);
+      }));
+      done += chunk.length;
+      setBkMsg(label + " 복원 중… " + done + " / " + docs.length);
+    }
+    return done;
+  }
+
+  async function runRestore(files) {
+    if (state.busy || !equipmentCol) return;
+    state.busy = true; renderPanels();
+    var report = [];
+    try {
+      for (var f = 0; f < files.length; f++) {
+        var json;
+        try { json = JSON.parse(await files[f].text()); } catch (e) { throw new Error(files[f].name + ": 올바른 백업 파일이 아닙니다."); }
+        if (!json || json.app !== APP || (json.kind !== "data" && json.kind !== "photos")) throw new Error(files[f].name + ": 이 상황판의 백업 파일이 아닙니다.");
+
+        if (json.kind === "data") {
+          var eqs = json.equipment || [], reps = json.repairs || [], phs = json.photos || [];
+          if (!confirm("‘" + files[f].name + "’을(를) 불러옵니다.\n장비 " + eqs.length + "건 · 수리 내역 " + reps.length + "건 · 사진 정보 " + phs.length + "건\n\n같은 항목은 백업 내용으로 덮어쓰고, 백업에 없는 현재 항목은 그대로 둡니다. 계속할까요?")) { report.push(files[f].name + ": 취소"); continue; }
+          await writeAll(equipmentCol, eqs, "장비");
+          await writeAll(repairsCol, reps, "수리 내역");
+          await writeAll(photosCol, phs, "사진 정보");
+          report.push(files[f].name + ": 장비 " + eqs.length + " · 수리 " + reps.length + " · 사진 정보 " + phs.length + "건 복원");
+        } else {
+          if (!assetsNs) throw new Error("사진 복원은 편집 권한이 있는 사용자만 할 수 있어요.");
+          var list = json.photos || [], restored = 0, kept = 0;
+          for (var i = 0; i < list.length; i++) {
+            setBkMsg("사진 복원 중… " + (i + 1) + " / " + list.length + " (" + files[f].name + ")");
+            var e = list[i], p = e.photo || {};
+            var alive = false;
+            try { var h = await fetch(blobUrl(p.assetId), { method: "HEAD" }); alive = h.ok; } catch (x) { alive = false; }
+            var assetId = p.assetId;
+            if (!alive) {
+              var up = await assetsNs.upload(base64ToBlob(e.data, e.contentType));
+              assetId = up.id; restored++;
+            } else { kept++; }
+            var body = Object.assign({}, p); var pid = body.id; delete body.id; body.assetId = assetId;
+            await photosCol.doc(pid).set(body);
+          }
+          report.push(files[f].name + ": 사진 " + restored + "장 복원, " + kept + "장은 이미 있음");
+        }
+      }
+      setBkMsg("복원 완료 — " + report.join(" / "), "good");
+    } catch (err) {
+      setBkMsg("복원을 중단했어요: " + errMsg(err) + (report.length ? " (완료: " + report.join(" / ") + ")" : ""), "bad");
+    }
+    state.busy = false;
+    await refreshUsage();
+    renderPanels();
+  }
+
+  els.bkRun.addEventListener("click", runBackup);
+  els.backupBannerBtn.addEventListener("click", function () {
+    $("storagePanels").scrollIntoView({ behavior: "smooth", block: "center" });
+    runBackup();
+  });
+  els.bkRestore.addEventListener("click", function () { adminDo(function () { els.restoreInput.value = ""; els.restoreInput.click(); }); });
+  els.restoreInput.addEventListener("change", function () {
+    var files = Array.prototype.slice.call(els.restoreInput.files || []);
+    // data file first, photo parts after, so photo records exist before their images are re-attached
+    files.sort(function (a, b) { return (a.name.indexOf("photos") >= 0 ? 1 : 0) - (b.name.indexOf("photos") >= 0 ? 1 : 0) || a.name.localeCompare(b.name); });
+    if (files.length) runRestore(files);
+  });
+  els.bkInterval.addEventListener("change", function () {
+    if (!settingsCol) return;
+    var prev = state.settings.backup || {};
+    settingsCol.doc("backup").set(Object.assign({}, prev, { intervalDays: Number(els.bkInterval.value) || 7 }))
+      .catch(function (err) { setBkMsg("주기를 저장하지 못했습니다: " + errMsg(err), "bad"); });
+  });
+
+  /* ---------- departments ---------- */
+
+  function getDeptList() {
+    var s = state.settings.depts;
+    return (s && Array.isArray(s.list) && s.list.length) ? s.list.slice() : DEFAULT_DEPTS.slice();
+  }
+  function allDeptsForFilter() {
+    var managed = getDeptList(), extra = {};
+    state.docs.forEach(function (d) { if (d.dept && managed.indexOf(d.dept) < 0) extra[d.dept] = true; });
+    return managed.concat(Object.keys(extra).sort());
+  }
+  function fillDeptSelect(keep) {
+    var sel = $("f-dept");
+    if (!sel) return;
+    var cur = keep !== undefined ? keep : sel.value;
+    var list = getDeptList();
+    if (cur && list.indexOf(cur) < 0) list.push(cur);
+    sel.innerHTML = '<option value="">부서 선택</option>' + list.map(function (d) {
+      return '<option value="' + esc(d) + '">' + esc(d) + "</option>";
+    }).join("");
+    sel.value = cur || "";
+  }
+  function deptUseCount(name) { return state.docs.filter(function (d) { return d.dept === name; }).length; }
+  function setDeptMsg(text, kind) {
+    var m = $("deptMsg");
+    m.textContent = text || "";
+    m.className = "panel-msg" + (kind ? " " + kind : "");
+  }
+  function renderDeptManager() {
+    var box = $("deptListBox");
+    if (!box) return;
+    var list = getDeptList();
+    box.innerHTML = list.map(function (name, i) {
+      var n = deptUseCount(name);
+      var locked = n > 0 || list.length <= 1;
+      var tip = n > 0 ? "장비가 등록된 부서는 삭제할 수 없어요" : "마지막 부서는 삭제할 수 없어요";
+      return '<li class="dept-item"><span class="dept-name">' + esc(name) + '</span><span class="dept-count">장비 ' + n + "대</span>" +
+        '<button class="btn btn-ghost btn-sm" type="button" data-dept-del="' + i + '"' + (locked ? ' disabled title="' + tip + '"' : "") + ">삭제</button></li>";
+    }).join("");
+  }
+  function saveDepts(list) {
+    if (!settingsCol) { setDeptMsg("저장 기능을 사용할 수 없는 화면이에요.", "bad"); return Promise.resolve(false); }
+    return settingsCol.doc("depts").set({ list: list, updatedAt: new Date().toISOString() })
+      .then(function () { return true; })
+      .catch(function (err) { setDeptMsg("저장하지 못했습니다: " + errMsg(err), "bad"); return false; });
+  }
+  function addDept() {
+    var input = $("deptNew");
+    var name = input.value.trim().replace(/\s+/g, " ");
+    if (!name) { setDeptMsg("부서 이름을 입력해주세요.", "warn"); return; }
+    var list = getDeptList();
+    if (list.indexOf(name) >= 0) { setDeptMsg("이미 있는 부서예요.", "warn"); return; }
+    list.push(name);
+    saveDepts(list).then(function (ok) {
+      if (ok) { input.value = ""; setDeptMsg("‘" + name + "’ 부서를 추가했어요.", "good"); }
+    });
+  }
+  function closeDeptManager() { $("deptOverlay").classList.remove("show"); }
+
+  $("deptBtn").addEventListener("click", function () {
+    setDeptMsg("");
+    renderDeptManager();
+    $("deptOverlay").classList.add("show");
+    $("deptNew").focus();
+  });
+  $("deptClose").addEventListener("click", closeDeptManager);
+  $("deptOverlay").addEventListener("click", function (e) { if (e.target === $("deptOverlay")) closeDeptManager(); });
+  $("deptAdd").addEventListener("click", addDept);
+  $("deptNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addDept(); } });
+  $("deptListBox").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dept-del]");
+    if (!b || b.disabled) return;
+    if (window.HC && !HC.isAdmin()) { HC.requireAdmin(function () { b.click(); }); return; }
+    var list = getDeptList(), idx = Number(b.getAttribute("data-dept-del")), name = list[idx];
+    if (name === undefined || deptUseCount(name) > 0 || list.length <= 1) return;
+    if (!confirm("‘" + name + "’ 부서를 목록에서 삭제할까요?")) return;
+    list.splice(idx, 1);
+    saveDepts(list).then(function (ok) { if (ok) setDeptMsg("‘" + name + "’ 부서를 삭제했어요.", "good"); });
+  });
+
+  /* ---------- keyboard ---------- */
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if ($("deptOverlay").classList.contains("show")) closeDeptManager();
+    else if (els.qOverlay.classList.contains("show")) closeQR();
+    else if (els.gOverlay.classList.contains("show")) closeGallery();
+    else if (els.rOverlay.classList.contains("show")) closeRepair();
+    else if (els.overlay.classList.contains("show")) closeModal();
+  });
+
+  els.addBtn.addEventListener("click", function () { openModal(null); });
+
+  /* ---------- list interactions (cards + table) ---------- */
+
+  function onClick(e) {
+    var btn = e.target.closest("[data-action]");
+    if (!btn || btn.tagName === "SELECT") return;
+    var action = btn.getAttribute("data-action");
+    var id = btn.getAttribute("data-id");
+    var rid = btn.getAttribute("data-rid");
+    var doc = id ? state.docs.find(function (d) { return d.id === id; }) : null;
+
+    if ((action === "delete" || action === "delete-repair") && window.HC && !HC.isAdmin()) { HC.requireAdmin(function () { onClick(e); }); return; }
+    if (action === "edit" && doc) openModal(doc);
+    else if (action === "add-repair" && doc) openRepair(id, null);
+    else if (action === "gallery" && doc) openGallery(id);
+    else if (action === "qr" && doc) openQR(id);
+    else if (action === "toggle" && doc) { state.expanded[id] = !state.expanded[id]; render(); }
+    else if (action === "edit-repair") {
+      var r = state.repairs.find(function (x) { return x.id === rid; });
+      if (r) openRepair(r.equipmentId, r);
+    } else if (action === "delete-repair") {
+      var rr = state.repairs.find(function (x) { return x.id === rid; });
+      if (!rr || !repairsCol) return;
+      if (!confirm("이 수리 내역(" + fmtDate(rr.date) + " · " + rr.content + ")을 삭제할까요?")) return;
+      repairsCol.doc(rid).delete().catch(function (err) { alert("삭제하지 못했습니다: " + errMsg(err)); });
+    } else if (action === "delete" && doc) {
+      if (!equipmentCol) return;
+      var mineR = state.repairs.filter(function (x) { return x.equipmentId === id; });
+      var mineP = state.photos.filter(function (x) { return x.equipmentId === id; });
+      var extra = (mineR.length ? "\n수리 내역 " + mineR.length + "건" : "") + (mineP.length ? "\n사진 " + mineP.length + "장" : "");
+      if (!confirm('"' + doc.name + '" 장비를 삭제할까요?' + (extra ? "\n함께 삭제됩니다:" + extra : "") + "\n이 작업은 되돌릴 수 없습니다.")) return;
+      equipmentCol.doc(id).delete().then(async function () {
+        for (var i = 0; i < mineR.length; i++) await repairsCol.doc(mineR[i].id).delete();
+        for (var k = 0; k < mineP.length; k++) {
+          await photosCol.doc(mineP[k].id).delete();
+          if (assetsNs) { try { await assetsNs.delete(mineP[k].assetId); } catch (x) { /* shown as unused file later */ } }
+        }
+        refreshUsage();
+      }).catch(function (err) { alert("삭제하지 못했습니다: " + errMsg(err)); });
+    }
+  }
+
+  function onChange(e) {
+    var t = e.target;
+    if (!t.getAttribute || t.getAttribute("data-action") !== "status" || !equipmentCol) return;
+    equipmentCol.doc(t.getAttribute("data-id")).update({ status: t.value, updatedAt: new Date().toISOString() })
+      .catch(function (err) { alert("상태를 변경하지 못했습니다: " + errMsg(err)); });
+  }
+
+  els.cards.addEventListener("click", onClick);
+  els.tbody.addEventListener("click", onClick);
+  els.cards.addEventListener("change", onChange);
+  els.tbody.addEventListener("change", onChange);
+
+  /* ---------- filters + view ---------- */
+
+  els.search.addEventListener("input", function () { state.filters.search = els.search.value; render(); });
+  els.deptFilter.addEventListener("change", function () { state.filters.dept = els.deptFilter.value; render(); });
+  els.statusFilter.addEventListener("change", function () { state.filters.status = els.statusFilter.value; render(); });
+
+  function setView(v) {
+    state.view = v;
+    try { localStorage.setItem("eqboard-view", v); } catch (e) { /* ignore */ }
+    render();
+  }
+  els.viewCard.addEventListener("click", function () { setView("card"); });
+  els.viewTable.addEventListener("click", function () { setView("table"); });
+
+  /* ---------- deep link from a scanned QR ---------- */
+
+  function readDeepLink() {
+    var v = "";
+    try {
+      var m = (location.hash || "").match(/[#&]eq=([^&]+)/);
+      if (!m) m = (location.search || "").match(/[?&]eq=([^&]+)/);
+      if (m) v = decodeURIComponent(m[1]);
+    } catch (e) { v = ""; }
+    return v;
+  }
+  state.focusEq = readDeepLink();
+  window.addEventListener("hashchange", function () { state.focusEq = readDeepLink(); render(); });
+
+  /* ---------- db wiring ---------- */
+
+  function setSync(mode, text) {
+    els.syncDot.className = "sync-dot" + (mode === "bad" ? " bad" : mode === "wait" ? " wait" : "");
+    els.syncText.textContent = text;
+  }
+  function disableWrites() { els.banner.classList.add("show"); els.addBtn.disabled = true; }
+  function allLoaded() { state.loadedEq = true; state.loadedRep = true; state.loadedPho = true; }
+  function noDb() { setSync("bad", "저장 기능 없음"); disableWrites(); allLoaded(); render(); }
+  function onSyncError() { setSync("bad", "동기화 오류"); disableWrites(); allLoaded(); render(); }
+
+  function mapDocs(snap) { return snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); }
+
+  async function init() {
+    if (!window.claude || typeof window.claude.use !== "function") { noDb(); return; }
+    var db = null;
+    try { db = await window.claude.use("db"); } catch (e) { db = null; }
+    if (!db) { noDb(); return; }
+
+    try { assetsNs = await window.claude.use("assets"); } catch (e) { assetsNs = null; }
+    try { downloadsNs = await window.claude.use("downloads"); } catch (e) { downloadsNs = null; }
+    els.labelsBtn.hidden = !downloadsNs;
+
+    equipmentCol = db.collection("equipment");
+    repairsCol = db.collection("repairs");
+    photosCol = db.collection("photos");
+    settingsCol = db.collection("settings");
+    setSync("wait", "연결 중…");
+
+    equipmentCol.onSnapshot(function (snap) {
+      state.docs = mapDocs(snap); state.loadedEq = true;
+      setSync("ok", "구글 시트와 동기화됨"); render();
+    }, onSyncError);
+    repairsCol.onSnapshot(function (snap) { state.repairs = mapDocs(snap); state.loadedRep = true; render(); }, onSyncError);
+    photosCol.onSnapshot(function (snap) { state.photos = mapDocs(snap); state.loadedPho = true; render(); }, onSyncError);
+    settingsCol.onSnapshot(function (snap) {
+      var s = {}; snap.docs.forEach(function (d) { s[d.id] = d.data(); });
+      state.settings = s; render();
+    }, function () { /* settings are optional */ });
+
+    refreshUsage();
+  }
+
+  render();
+  init();
+  if (window.HC) { try { HC.mountAdminButton(); } catch (e) {} }
+})();
+</script>
+
+</body></html>
