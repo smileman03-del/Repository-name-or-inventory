@@ -213,6 +213,7 @@ function defaultFormData(dateStr, doctors){
 
 const state = {
   view: 'month',
+  weekStart: null,
   monthYear: new Date().getFullYear(),
   monthMonth: new Date().getMonth(),
   selectedDate: toISO(new Date()),
@@ -373,6 +374,7 @@ function renderChrome(){
           <div style="flex-basis:100%;height:0;width:0;"></div>
           <div style="flex-basis:100%;height:0;width:0;"></div>
           <div style="flex-basis:100%;height:0;width:0;"></div>
+          <button id="btnBackToWeek" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;padding:12px 18px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">← 주별보기</button>
           <button id="btnBackToMonth" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;padding:12px 18px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">← 월별보기</button>
           <button id="btnAddSurgery" style="border:1px solid #2f6fb0;background:#2f6fb0;color:#fff;padding:12px 18px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">＋ 수술 추가</button>
           <button id="btnPrintDay" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;padding:12px 18px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">인쇄 / PDF</button>
@@ -392,6 +394,7 @@ function bindHeaderHandlers(){
   const q = id => document.getElementById(id);
   if (q('btnUsage')) q('btnUsage').onclick = () => { state.backupsOpen = true; renderModals(); loadBackups(); };
   if (q('btnStats')) q('btnStats').onclick = () => openStatsModal();
+  if (q('btnBackToWeek')) q('btnBackToWeek').onclick = () => { state.weekStart = getWeekStartISO(state.selectedDate); state.view = 'week'; render(); };
   if (q('btnBackToMonth')) q('btnBackToMonth').onclick = () => { state.view = 'month'; render(); };
   if (q('btnAddSurgery')) q('btnAddSurgery').onclick = () => { openAddForm(); };
   if (q('btnPrintDay')) q('btnPrintDay').onclick = () => { document.body.setAttribute('data-print-mode','day-plan'); window.print(); };
@@ -506,6 +509,7 @@ function renderBody(){
     return;
   }
   if (state.view === 'month') container.innerHTML = renderMonthView();
+  else if (state.view === 'week') container.innerHTML = renderWeekView();
   else container.innerHTML = renderDayView();
   attachBodyHandlers();
 }
@@ -529,6 +533,72 @@ const KR_HOLIDAYS = new Set([
   '2027-08-15','2027-09-14','2027-09-15','2027-09-16',
   '2027-10-03','2027-10-09','2027-12-25'
 ]);
+
+// ===== 주간 보기 =====
+function getWeekStartISO(iso){ const d = fromISO(iso); d.setDate(d.getDate() - d.getDay()); return toISO(d); }
+function viewTabsHtml(active){
+  const b = (id,label,on) => `<button id="${id}" style="border:1px solid ${on?'#2f6fb0':'#E3E7ED'};background:${on?'#2f6fb0':'#FFFFFF'};color:${on?'#fff':'#1F2430'};min-height:44px;padding:0 18px;font-size:1rem;font-weight:800;cursor:pointer;white-space:nowrap;">${label}</button>`;
+  return `<div style="display:flex;border-radius:10px;overflow:hidden;">${b('tabMonth','월별',active==='month')}${b('tabWeek','주별',active==='week')}</div>`;
+}
+function renderWeekView(){
+  if (!state.weekStart) state.weekStart = getWeekStartISO(state.selectedDate);
+  const map = byDateMap();
+  const today = toISO(new Date());
+  const start = fromISO(state.weekStart);
+  const end = new Date(start); end.setDate(start.getDate()+6);
+  const label = (start.getMonth()+1)+'월 '+start.getDate()+'일 ~ '+(end.getMonth()+1)+'월 '+end.getDate()+'일';
+  let tot=0, canc=0, done=0;
+  let cols='';
+  for (let i=0;i<7;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const ds = toISO(d);
+    const recs = (map[ds]||[]).slice().sort((a,b)=>timeToMinutes(a.time)-timeToMinutes(b.time));
+    const active = recs.filter(r=>r.status!=='취소');
+    const cancelled = recs.filter(r=>r.status==='취소');
+    tot += active.length; canc += cancelled.length; done += recs.filter(r=>r.status==='완료').length;
+    const isToday = ds===today;
+    const red = d.getDay()===0 || KR_HOLIDAYS.has(ds);
+    const dc = isToday ? '#2f6fb0' : (red ? '#E0384A' : (d.getDay()===6 ? '#2f6fb0' : '#1F2430'));
+    const card = r => {
+      const canceled = r.status==='취소';
+      const stColor = r.status==='완료' ? '#22A55B' : (r.status==='진행 중' ? '#E08A2B' : (canceled ? '#8A8F98' : '#2f6fb0'));
+      const em = r.urgency==='응급';
+      return `<div class="weekCard" data-date="${ds}" style="border:1px solid ${em&&!canceled?'#E0384A':(canceled?'#D5D9DF':'#E3E7ED')};border-left:4px solid ${stColor};border-radius:8px;padding:6px 8px;margin-top:6px;background:${canceled?'#F7F8FA':'#fff'};cursor:pointer;${canceled?'opacity:.75;':''}">
+        <div style="display:flex;justify-content:space-between;gap:4px;font-size:0.8rem;font-weight:800;">
+          <span style="color:#1F2430;">${esc(r.time||'')}</span>
+          <span style="color:${stColor};">${em&&!canceled?'<span style="color:#E0384A;">응급 </span>':''}${esc(r.status||'예정')}</span>
+        </div>
+        <div style="font-size:0.92rem;font-weight:800;color:#1F2430;margin-top:2px;${canceled?'text-decoration:line-through;':''}">${esc(r.name)||'-'}</div>
+        <div style="font-size:0.8rem;color:#4B5563;line-height:1.3;word-break:keep-all;">${esc(r.surgeryName)}${r.side&&r.side!=='해당없음'?' ('+esc(r.side)+')':''}</div>
+        <div style="font-size:0.74rem;color:#6B7280;margin-top:2px;">${esc(r.doctor||'')}${r.anesthesia?' · '+esc(r.anesthesia):''}</div>
+      </div>`;
+    };
+    cols += `<div style="min-width:0;background:${isToday?'#e8f0f8':'#FAFBFC'};border:${isToday?'1px solid #2f6fb0':'1px solid #EDEFF2'};border-radius:12px;padding:8px;">
+      <div class="weekHead" data-date="${ds}" style="cursor:pointer;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;border-bottom:1px solid #E3E7ED;padding-bottom:6px;">
+        <span style="font-size:1.5rem;font-weight:900;color:${dc};line-height:1.1;">${d.getDate()}</span>
+        <span style="font-size:0.95rem;font-weight:800;color:${dc};">${WEEKDAY_LABELS[d.getDay()]}</span>
+        ${active.length>0?`<span style="background:#e8f0f8;color:#2f6fb0;border-radius:6px;padding:1px 6px;font-size:0.8rem;font-weight:800;">${active.length}건</span>`:''}
+      </div>
+      ${recs.length===0?`<div style="color:#8A8F98;font-size:0.85rem;text-align:center;padding:18px 0;">수술 없음</div>`:recs.map(card).join('')}
+    </div>`;
+  }
+  return `
+    <div data-noprint="true" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        ${viewTabsHtml('week')}
+        <button id="btnPrevWeek" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;width:52px;height:52px;border-radius:10px;font-size:1.6rem;font-weight:700;cursor:pointer;">‹</button>
+        <div style="font-size:1.25rem;font-weight:800;min-width:190px;text-align:center;">${start.getFullYear()}년 ${label}</div>
+        <button id="btnNextWeek" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;width:52px;height:52px;border-radius:10px;font-size:1.6rem;font-weight:700;cursor:pointer;">›</button>
+        <button id="btnTodayWeek" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#6B7280;padding:10px 16px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">이번 주</button>
+      </div>
+      <div style="background:#e8f0f8;border:1px solid #C9DAEA;border-radius:12px;padding:10px 18px;font-size:1rem;font-weight:700;color:#2f6fb0;">
+        이번 주 수술 ${tot}건 <span style="font-size:0.78rem;font-weight:600;">(취소 제외)</span>&nbsp;&nbsp;·&nbsp;&nbsp;완료 ${done}건&nbsp;&nbsp;·&nbsp;&nbsp;취소 ${canc}건
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(135px,1fr));gap:8px;min-width:970px;">${cols}</div>
+    </div>`;
+}
 
 function renderMonthView(){
   const monthLabel = state.monthYear + '년 ' + (state.monthMonth+1) + '월';
@@ -578,7 +648,8 @@ function renderMonthView(){
 
   return `
     <div data-noprint="true" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px;">
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        ${viewTabsHtml('month')}
         <button id="btnPrevMonth" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;width:52px;height:52px;border-radius:10px;font-size:1.6rem;font-weight:700;cursor:pointer;">‹</button>
         <div style="font-size:1.4rem;font-weight:800;min-width:140px;text-align:center;">${monthLabel}</div>
         <button id="btnNextMonth" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;width:52px;height:52px;border-radius:10px;font-size:1.6rem;font-weight:700;cursor:pointer;">›</button>
@@ -706,6 +777,35 @@ function renderDayView(){
 
 function attachBodyHandlers(){
   const q = id => document.getElementById(id);
+  const goWeek = () => {
+    const sel = fromISO(state.selectedDate);
+    let anchor = state.selectedDate;
+    if (state.view === 'month' && !(sel.getFullYear()===state.monthYear && sel.getMonth()===state.monthMonth)) {
+      const t = new Date();
+      anchor = (t.getFullYear()===state.monthYear && t.getMonth()===state.monthMonth) ? toISO(t) : toISO(new Date(state.monthYear, state.monthMonth, 1));
+    }
+    state.selectedDate = anchor; state.weekStart = getWeekStartISO(anchor); state.view = 'week'; render();
+  };
+  const goMonth = () => {
+    if (state.view === 'week' && state.weekStart) {
+      const mid = fromISO(state.weekStart); mid.setDate(mid.getDate()+3);
+      state.monthYear = mid.getFullYear(); state.monthMonth = mid.getMonth();
+      state.selectedDate = toISO(mid);
+    }
+    state.view = 'month'; render();
+  };
+  if (q('tabWeek')) q('tabWeek').onclick = goWeek;
+  if (q('tabMonth')) q('tabMonth').onclick = goMonth;
+  if (state.view === 'week') {
+    const shift = n => { const d=fromISO(state.weekStart); d.setDate(d.getDate()+n); state.weekStart=toISO(d); renderBody(); };
+    if (q('btnPrevWeek')) q('btnPrevWeek').onclick = () => shift(-7);
+    if (q('btnNextWeek')) q('btnNextWeek').onclick = () => shift(7);
+    if (q('btnTodayWeek')) q('btnTodayWeek').onclick = () => { state.weekStart = getWeekStartISO(toISO(new Date())); renderBody(); };
+    document.querySelectorAll('.weekHead, .weekCard').forEach(el => {
+      el.onclick = () => { state.selectedDate = el.getAttribute('data-date'); state.view = 'day'; render(); };
+    });
+    return;
+  }
   if (state.view === 'month') {
     if (q('btnPrevMonth')) q('btnPrevMonth').onclick = () => { let m=state.monthMonth-1,y=state.monthYear; if(m<0){m=11;y--;} state.monthMonth=m; state.monthYear=y; renderBody(); };
     if (q('btnNextMonth')) q('btnNextMonth').onclick = () => { let m=state.monthMonth+1,y=state.monthYear; if(m>11){m=0;y++;} state.monthMonth=m; state.monthYear=y; renderBody(); };
