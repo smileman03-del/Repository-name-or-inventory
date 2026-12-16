@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수술(마취)동의서 - 천안본정형외과</title>
-<script src="hospital-common.js?v=20261215c"></script><script>if(window.HC)HC.requireStaff();</script>
+<script src="hospital-common.js?v=20261216a"></script><script>if(window.HC)HC.requireStaff();</script>
 <style>
 :root{--ink:#111;--gray:#e6e6e6;--acc:#2f6fb0;--line:#111}
 *{box-sizing:border-box}h
@@ -1404,7 +1404,7 @@ sbSelectRegion('full', false);
     put("ptName", d.patientName); put("ptInline", d.patientName);
     put("ptDob", dobText(d.dob));
     put("diagnosis", d.diagnosis);
-    put("surgName", d.surgName);
+    put("surgName", window.HC ? HC.surgeryName(d.surgName) : d.surgName);
     put("surgDate", d.surgDate);
     msg("정보를 불러왔습니다" + (d.patientName ? " — " + d.patientName + (d.patient ? " (차트 " + d.patient + ")" : "") : "") + ".");
     if (d.patient) { setChart(d.patient); n++; }
@@ -2261,7 +2261,8 @@ sbSelectRegion('full', false);
   if (window.HC) { HC.mountSync(); HC.mountAdminButton(); }
   if (window.HC) {
     var dl = document.getElementById('pp_surgList'), sn = document.getElementById('pp_surgName');
-    if (dl) dl.innerHTML = HC.SURGERY_STD.map(function (x) { return '<option value="' + x.replace(/"/g, '&quot;') + '">'; }).join('');
+    var fillSurg = function () { if (dl) dl.innerHTML = HC.SURGERY_STD.map(function (x) { return '<option value="' + HC.esc(x) + '">'; }).join(''); };
+    fillSurg(); window.addEventListener('hc-surgery-change', fillSurg);
     if (sn) sn.addEventListener('change', function () { var c = HC.canonSurgery(sn.value.trim()); if (c !== sn.value) { sn.value = c; sn.dispatchEvent(new Event('input', { bubbles: true })); } });
   }
   updateStorageBadge();

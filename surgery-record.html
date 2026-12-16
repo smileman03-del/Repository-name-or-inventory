@@ -44,7 +44,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>천안본정형외과 · 수술실 기록지</title>
-<script src="hospital-common.js?v=20261215c"></script><script>if(window.HC)HC.requireStaff();</script>
+<script src="hospital-common.js?v=20261216a"></script><script>if(window.HC)HC.requireStaff();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.14.0/html2pdf.bundle.min.js"></script>
@@ -1636,11 +1636,19 @@ const DEFAULT_SPECIAL_OPTS = {
     applyFilters();
   });
 
+  // 화면에 보이는 수술종류 이름은 공통 '수술명 관리'를 따른다(코드·자동 체크 품목은 그대로)
+  function typeName(label){ return window.HC ? HC.surgeryName(label) : label; }
+  function hiddenType(label){ return !!window.HC && HC.surgeryKnown(label) && HC.SURGERY_STD.indexOf(HC.surgeryName(label)) < 0; }
+  if(window.HC){
+    window.addEventListener('hc-surgery-change', ()=>{ if(surgeryTypes){ renderTypeSelect(); if(!editingTypeCode) renderTypeManageList(); } });
+    HC.surgeryDatalist(document.getElementById('s_name'));
+  }
+
   // ===== Surgery type select =====
   function renderTypeSelect(){
     const cur = sType.value;
     sType.innerHTML = '<option value="">직접 선택 (자동체크 없음)</option>' +
-      surgeryTypes.map(t=>`<option value="${t.code}">${t.label}</option>`).join('');
+      surgeryTypes.filter(t=>t.code===cur || !hiddenType(t.label)).map(t=>`<option value="${t.code}">${typeName(t.label)}</option>`).join('');
     if(surgeryTypes.some(t=>t.code===cur)) sType.value = cur;
   }
   sType.addEventListener('change', ()=>{
@@ -1693,7 +1701,7 @@ const DEFAULT_SPECIAL_OPTS = {
     await persistCatalog();
     renderRecordCatalog();
     renderManageCatalog();
-    const label = (surgeryTypes.find(t=>t.code===code)||{}).label || code;
+    const label = typeName((surgeryTypes.find(t=>t.code===code)||{}).label || code);
     showBanner('banner', `"${label}" 권장품목을 현재 체크상태로 저장했습니다. (변경 ${changed}건)`, true);
   });
 
@@ -2347,7 +2355,7 @@ const DEFAULT_SPECIAL_OPTS = {
       div.className = 'rec-item';
       div.innerHTML = `
         <div class="info">
-          <b>${d.p_name||'(이름없음)'} · ${d.s_name||'(수술명없음)'} ${d.s_type?('<span class="preset-tag">'+(d.s_type==='CTR_LOCAL'?'CTR':d.s_type)+'</span>'):''}</b>
+          <b>${d.p_name||'(이름없음)'} · ${(window.HC?HC.surgeryName(d.s_name):d.s_name)||'(수술명없음)'} ${d.s_type?('<span class="preset-tag">'+(d.s_type==='CTR_LOCAL'?'CTR':d.s_type)+'</span>'):''}</b>
           <div>${d.p_no||''} ${d.s_date?(' · '+d.s_date):''} ${d.s_side?(' · '+d.s_side):''} · 사용품목 ${(d.rows||[]).length}건</div>
         </div>
         <div class="btns"><button class="view">보기</button><button class="del">삭제</button></div>`;
@@ -2366,7 +2374,7 @@ const DEFAULT_SPECIAL_OPTS = {
     document.getElementById('s_date').value = d.s_date||'';
     document.getElementById('s_start').value = d.s_start||'';
     document.getElementById('s_end').value = d.s_end||'';
-    document.getElementById('s_name').value = d.s_name||'';
+    document.getElementById('s_name').value = (window.HC?HC.surgeryName(d.s_name):d.s_name)||'';
     document.getElementById('s_diagnosis').value = d.s_diagnosis||'';
     if(d.bg_setname) document.getElementById('bg_setname').value = d.bg_setname;
     if(d.bg_memo) document.getElementById('bg_memo').value = d.bg_memo;
@@ -2634,7 +2642,7 @@ const DEFAULT_SPECIAL_OPTS = {
         return `
         <span class="type-chip editing" data-code="${t.code}">
           <input type="text" class="edit-code" value="${t.code}" placeholder="코드">
-          <input type="text" class="edit-label" value="${t.label}" placeholder="수술명">
+          <input type="text" class="edit-label" value="${t.label}" placeholder="수술명" ${window.HC&&HC.surgeryKnown(t.label)?'readonly title="이름은 상단 메뉴의 수술명 관리에서 바꿉니다"':''}>
           <div class="edit-actions">
             <button class="cancel" type="button">취소</button>
             <button class="save" type="button">저장</button>
@@ -2643,7 +2651,7 @@ const DEFAULT_SPECIAL_OPTS = {
       }
       return `
       <span class="type-chip" data-code="${t.code}">
-        <span class="code">${t.code}</span> ${t.label.split('·')[1]||t.label}
+        <span class="code">${t.code}</span> ${typeName(t.label).split('·')[1]||typeName(t.label)}
         <button class="edit-x" title="수정">✎</button>
         <button class="del-x" title="삭제">✕</button>
       </span>`;

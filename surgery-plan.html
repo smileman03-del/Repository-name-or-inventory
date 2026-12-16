@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>천안본정형외과 수술계획표</title>
-<script src="hospital-common.js?v=20261215c"></script><script>if(window.HC)HC.requireStaff();</script>
+<script src="hospital-common.js?v=20261216a"></script><script>if(window.HC)HC.requireStaff();</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 <style>
   *{box-sizing:border-box;}
@@ -413,6 +413,14 @@ function openEditForm(id){
 }
 function closeForm(){ state.formOpen = false; state.editingId = null; state.formData = null; renderModals(); }
 
+/* 수술명 선택지: 공통 '수술명 관리' 목록 + 계획표에서만 직접 입력해 둔 이름 */
+function surgeryOptions(){
+  if (!window.HC) return state.surgeryList.slice();
+  return HC.SURGERY_STD.concat(state.surgeryList.filter(n => !HC.surgeryKnown(n)));
+}
+function dispSurg(n){ return window.HC ? HC.surgeryName(n) : (n || ''); }
+window.addEventListener('hc-surgery-change', () => { if (!state.formOpen) { render(); } });
+
 function saveForm(){
   const fd = state.formData;
   if (!fd) return;
@@ -486,7 +494,7 @@ function openRecord(id){
   if (r.doctor)      { params.set('p_doctor', r.doctor); params.set('s_surgeon', r.doctor); }
   if (r.date)        params.set('s_date', r.date);
   if (r.time)        params.set('s_start', r.time);
-  if (r.surgeryName) params.set('s_name', r.surgeryName);
+  if (r.surgeryName) params.set('s_name', dispSurg(r.surgeryName));
   if (r.diagnosis)   params.set('s_diagnosis', r.diagnosis);
   if (r.side)        params.set('s_side', r.side);
   if (r.room)        params.set('s_room', r.room);
@@ -570,7 +578,7 @@ function renderWeekView(){
           <span style="color:${stColor};">${em&&!canceled?'<span style="color:#E0384A;">응급 </span>':''}${esc(r.status||'예정')}</span>
         </div>
         <div style="font-size:0.92rem;font-weight:800;color:#1F2430;margin-top:2px;${canceled?'text-decoration:line-through;':''}">${esc(r.name)||'-'}</div>
-        <div style="font-size:0.8rem;color:#4B5563;line-height:1.3;word-break:keep-all;">${esc(r.surgeryName)}${r.side&&r.side!=='해당없음'?' ('+esc(r.side)+')':''}</div>
+        <div style="font-size:0.8rem;color:#4B5563;line-height:1.3;word-break:keep-all;">${esc(dispSurg(r.surgeryName))}${r.side&&r.side!=='해당없음'?' ('+esc(r.side)+')':''}</div>
         <div style="font-size:0.74rem;color:#6B7280;margin-top:2px;">${esc(r.doctor||'')}${r.anesthesia?' · '+esc(r.anesthesia):''}</div>
       </div>`;
     };
@@ -639,7 +647,7 @@ function renderMonthView(){
           const stColor = r.status === '완료' ? '#22A55B' : (r.status === '진행 중' ? '#E08A2B' : '#2f6fb0');
           return `<div style="display:flex;gap:4px;align-items:center;margin-top:2px;font-size:0.74rem;line-height:1.25;white-space:nowrap;overflow:hidden;">
             <span style="font-weight:800;color:#1F2430;flex:0 0 auto;">${esc(r.name)||'-'}</span>
-            <span style="color:#6B7280;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;">${esc(r.surgeryName)}</span>
+            <span style="color:#6B7280;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;">${esc(dispSurg(r.surgeryName))}</span>
             <span style="color:${stColor};font-weight:800;flex:0 0 auto;">${st}</span>
           </div>`;
         }).join('')}
@@ -701,7 +709,7 @@ function renderDayView(){
     else if (isUrgent) cardClass += ' sc-urgent';
     else if (isWarn) cardClass += ' sc-warn';
 
-    const surParts = (r.surgeryName || '').split('·');
+    const surParts = dispSurg(r.surgeryName).split('·');
     const surMain = surParts[0].trim();
     const surSub = surParts.slice(1).join('·').trim();
 
@@ -877,7 +885,7 @@ function renderModals(){
         input = `<select class="formField" data-key="${f.key}" style="width:100%;padding:9px 10px;font-size:0.95rem;border-radius:9px;border:1px solid #E3E7ED;background:#FFFFFF;">${(f.key==='surgeryConsent'||f.key==='anesthConsent'?`<option value="" ${!fd[f.key]?'selected':''}>선택 안 함</option>`:'')}${f.options.map(o=>`<option value="${esc(o)}" ${o===fd[f.key]?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
       } else if (f.kind === 'surgerySelect') {
         const cur = fd[f.key] || '';
-        const lst = state.surgeryList.slice();
+        const lst = surgeryOptions();
         const canon = window.HC ? HC.canonSurgery(cur, lst) : cur;
         const curVal = (canon && lst.indexOf(canon) !== -1) ? canon : cur;
         const opts = ['<option value="">수술명 선택</option>'].concat(lst.map(o => `<option value="${esc(o)}" ${o===curVal?'selected':''}>${esc(o)}</option>`));
@@ -974,7 +982,7 @@ function renderModals(){
   }
 
   html += `<datalist id="doctorList">${state.doctors.map(d=>`<option value="${esc(d)}"></option>`).join('')}</datalist>
-  <datalist id="surgeryList">${state.surgeryList.map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist>
+  <datalist id="surgeryList">${surgeryOptions().map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist>
   <datalist id="diagnosisList">${DIAGNOSIS_SUGGESTIONS.map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist>`;
 
   container.innerHTML = html;
@@ -1006,7 +1014,7 @@ function attachModalHandlers(){
     }
     state.formData.surgeryName = v;
   };
-  if (q('btnOpenSurgeryList')) q('btnOpenSurgeryList').onclick = () => adminDo(() => { state.surgeryListOpen = true; state.newSurgeryName=''; renderModals(); });
+  if (q('btnOpenSurgeryList')) q('btnOpenSurgeryList').onclick = () => { if (window.HC) HC.manageSurgery(); else adminDo(() => { state.surgeryListOpen = true; state.newSurgeryName=''; renderModals(); }); };
   if (q('btnSaveForm')) q('btnSaveForm').onclick = saveForm;
   if (q('btnCloseForm')) q('btnCloseForm').onclick = closeForm;
   if (q('btnDeleteFromForm')) q('btnDeleteFromForm').onclick = deleteFromForm;

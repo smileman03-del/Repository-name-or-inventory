@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>마취기록지 - 본정형외과병원</title>
-<script src="hospital-common.js?v=20261215c"></script><script>if(window.HC)HC.requireStaff();</script>
+<script src="hospital-common.js?v=20261216a"></script><script>if(window.HC)HC.requireStaff();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1204,7 +1204,7 @@ function openList(){
     h+='<table><tr><th><input type="checkbox" id="chkAll" title="전체 선택/해제"></th><th>날짜</th><th>차트번호</th><th>성명</th><th>수술명</th><th>마취의</th><th>위치</th><th></th></tr>';
     arr.slice(0,200).forEach(function(x){
       var f=x.o.d.f;
-      h+='<tr><td><input type="checkbox" class="rec-chk" data-key="'+esc(x.k)+'"></td><td>'+esc(f.date)+'</td><td>'+esc(f.no)+'</td><td>'+esc(f.name)+'</td><td>'+esc(f.surgery)+'</td><td>'+esc(f.anesth)+'</td><td>'+x.o.where+'</td><td style="white-space:nowrap"><button class="btn sm" data-open="'+esc(x.k)+'">열기</button> <button class="btn sm warn" data-del="'+esc(x.k)+'">삭제</button></td></tr>';
+      h+='<tr><td><input type="checkbox" class="rec-chk" data-key="'+esc(x.k)+'"></td><td>'+esc(f.date)+'</td><td>'+esc(f.no)+'</td><td>'+esc(f.name)+'</td><td>'+esc(window.HC?HC.surgeryName(f.surgery):f.surgery)+'</td><td>'+esc(f.anesth)+'</td><td>'+x.o.where+'</td><td style="white-space:nowrap"><button class="btn sm" data-open="'+esc(x.k)+'">열기</button> <button class="btn sm warn" data-del="'+esc(x.k)+'">삭제</button></td></tr>';
     });
     h+='</table>';
     m.$('#ll').className='';m.$('#ll').innerHTML=h;
@@ -1289,7 +1289,7 @@ function fillFromSurgery(r){
   if(/^\d{4}-\d{2}-\d{2}$/.test(date))setF('date',date);
   var age=r.age||calcAge(r.p_dob,date);if(age)setF('age',age);
   if(r.height)setF('height',r.height);if(r.weight)setF('weight',r.weight);if(r.blood)setF('blood',r.blood);
-  setF('dx',r.s_diagnosis);setF('surgery',r.s_name);setF('surgeon',r.s_surgeon);
+  setF('dx',r.s_diagnosis);setF('surgery',window.HC?HC.surgeryName(r.s_name):r.s_name);setF('surgeon',r.s_surgeon);
   if(r.asa){$$('.pick[data-g=asa]').forEach(function(e){e.classList.toggle('on',e.dataset.v===String(r.asa).toUpperCase())})}
   touch();
 }
@@ -1574,7 +1574,7 @@ setInterval(syncPending,60000);
 /* ---------- 시작 ---------- */
 fillQty();buildTables();buildLegend();rebuildPeople();cloudBadge();rebuildRx();
 (function init(){
-  if(window.HC){HC.mountSync();}
+  if(window.HC){HC.mountSync();HC.surgeryDatalist(document.querySelector('[data-f=surgery]'));}
   var z=parseFloat(store.get('anes:zoom'));
   if(window.innerWidth<900)fitZoom();else setZoom(z>0?z:Math.min(1.25,clamp((window.innerWidth-16)/793.7,0.3,1.25)));
   var d=jget('anes:draft',null);

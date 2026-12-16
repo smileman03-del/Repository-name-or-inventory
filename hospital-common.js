@@ -346,6 +346,7 @@
   // 표기만 다른 수술명(띄어쓰기·대소문자·"코드 · 한글명" 중 한쪽만 입력 등)을 표준 이름으로 맞춘다. 맞는 것이 없으면 입력값 그대로 돌려준다.
   HC.canonSurgery = function (name, list) {
     if (!name) return name;
+    var hit = sxFind(name); if (hit) return hit.name;
     list = list || HC.SURGERY_STD;
     var k = skey(name); if (!k) return name;
     var idx = {}, codeCount = {};
@@ -357,6 +358,153 @@
     });
     return idx[k] || name;
   };
+
+
+  /* ===== 수술명 관리: 목록은 구글 시트 한 곳(변경 이력과 같은 저장소, 키 surgeryNames) =====
+     {items:[{name, old:[예전 이름], hidden}]} — 예전 이름은 화면·인쇄에서 새 이름으로 보인다. 저장된 기록은 고치지 않는다. */
+  var SX_KEY = 'surgeryNames', SX_CACHE = 'hc_surgery_names';
+  var SX_SEED_OLD = {
+    'PEN · 경막외신경성형술': ['경막외 신경성형술 (PEN)'],
+    'MUA · 오십견 마취하 도수조작술': ['MUA · 오십견 도수조작술'],
+    'VP · 척추체성형술': ['VP 척추 성형술']
+  };
+  var sxSeed = HC.SURGERY_STD.map(function (n) { return { name: n, old: (SX_SEED_OLD[n] || []).slice(), hidden: false }; });
+  var sxItems = [], sxIdx = {};
+  function sxClean(v) {
+    var d; try { d = typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { return null; }
+    if (!d || !Array.isArray(d.items) || !d.items.length) return null;
+    return d.items.filter(function (x) { return x && x.name; }).map(function (x) { return { name: String(x.name), old: (x.old || []).map(String), hidden: !!x.hidden }; });
+  }
+  function sxApply(items) {
+    var changed = JSON.stringify(items) !== JSON.stringify(sxItems);
+    sxItems = items; sxIdx = {};
+    function add(k, it) { if (k && !sxIdx[k]) sxIdx[k] = it; }
+    items.forEach(function (it) { [it.name].concat(it.old).forEach(function (n) { add(skey(n), it); }); });
+    var codes = {};
+    items.forEach(function (it) { var c = skey(it.name.split('·')[0]); codes[c] = (codes[c] || 0) + 1; });
+    items.forEach(function (it) {
+      [it.name].concat(it.old).forEach(function (n) {
+        var p = n.split('·'); if (p.length < 2) return;
+        add(skey(p.slice(1).join('')), it);
+        var c = skey(p[0]); if (codes[c] === 1) add(c, it);
+      });
+    });
+    // 배열을 새로 만들지 않고 내용만 바꿔, 이미 참조 중인 화면도 새 목록을 보게 한다
+    var std = items.filter(function (x) { return !x.hidden; }).map(function (x) { return x.name; });
+    HC.SURGERY_STD.splice.apply(HC.SURGERY_STD, [0, HC.SURGERY_STD.length].concat(std));
+    if (changed) window.dispatchEvent(new Event('hc-surgery-change'));
+  }
+  function sxFind(name) { var k = skey(name); return (k && sxIdx[k]) || null; }
+  HC.surgeryKnown = function (name) { return !!sxFind(name); };
+  HC.surgeryName = function (name) { var it = name ? sxFind(name) : null; return it ? it.name : (name || ''); };
+  // 입력칸에 수술명 자동완성 목록을 붙인다
+  HC.surgeryDatalist = function (input) {
+    if (!input) return;
+    var dl = document.getElementById('hc-surg-dl');
+    function fill() { dl.innerHTML = HC.SURGERY_STD.map(function (n) { return '<option value="' + esc(n) + '">'; }).join(''); }
+    if (!dl) { dl = document.createElement('datalist'); dl.id = 'hc-surg-dl'; document.body.appendChild(dl); window.addEventListener('hc-surgery-change', fill); }
+    fill(); input.setAttribute('list', 'hc-surg-dl');
+  };
+
+  // 서버의 최신 목록. 아직 저장된 적이 없으면 null, 읽지 못하면 오류
+  async function sxFetch() {
+    var c = new AbortController(), tm = setTimeout(function () { c.abort(); }, 15000);
+    try {
+      var r = await fetch(LOG_URL + '?action=get&key=' + SX_KEY, { signal: c.signal }); var j = await r.json();
+      if (!j || j.error) throw new Error((j && j.error) || '응답 없음');
+      if (!j.value) return null;
+      var items = sxClean(j.value); if (!items) throw new Error('목록 형식 오류');
+      return items;
+    } finally { clearTimeout(tm); }
+  }
+  async function sxPull() {
+    try { var items = await sxFetch(); if (items) { ls(SX_CACHE, JSON.stringify({ items: items })); sxApply(items); } return true; }
+    catch (e) { console.warn('수술명 목록을 불러오지 못했습니다', e); return false; }
+  }
+  // 저장: 항상 최신 목록을 다시 받아 그 위에 한 가지 변경만 적용하고, 저장된 값을 다시 읽어 확인한다
+  async function sxSave(change) {
+    var latest = (await sxFetch()) || JSON.parse(JSON.stringify(sxSeed));
+    var err = change(latest); if (err) throw new Error(err);
+    var body = JSON.stringify({ items: latest });
+    var r = await fetch(LOG_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'set', key: SX_KEY, value: body }) });
+    var j = await r.json(); if (j && j.error) throw new Error(j.error);
+    var check = await sxFetch();
+    if (!check || JSON.stringify(check) !== JSON.stringify(sxClean(body))) throw new Error('저장 확인에 실패했습니다. 다시 시도해 주세요.');
+    ls(SX_CACHE, body); sxApply(check);
+  }
+  // 다른 수술에서 이미 쓰는 이름인지 검사
+  function sxTaken(items, name, self) {
+    var k = skey(name);
+    return items.some(function (x) { return x !== self && [x.name].concat(x.old).some(function (n) { return skey(n) === k; }); });
+  }
+  function sxByName(items, name) { return items.filter(function (x) { return x.name === name; })[0]; }
+
+  function sxOpen() {
+    HC.modal('<h3>✏️ 수술명 관리</h3><p>여기서 바꾸면 비급여·동의서·수술계획표·기록지·마취기록지에 함께 적용됩니다. 저장된 기록은 고치지 않고 화면에만 새 이름으로 보입니다.</p>' +
+      '<div class="hc-err" id="sx-msg">불러오는 중...</div><div id="sx-list"></div>' +
+      '<div style="display:flex;gap:6px;margin-top:10px"><input id="sx-new" placeholder="새 수술명 (예: ACL · 전방십자인대재건술)" style="margin:0"><button class="hc-btn pri" id="sx-add" style="white-space:nowrap">추가</button></div>' +
+      '<div class="hc-row"><button class="hc-btn" id="sx-close">닫기</button></div>', async function (d) {
+      var list = d.querySelector('#sx-list'), msg = d.querySelector('#sx-msg'), add = d.querySelector('#sx-add'), busy = false;
+      d.querySelector('#sx-close').onclick = function () { d.remove(); };
+      function draw() {
+        list.innerHTML = sxItems.map(function (it, i) {
+          return '<div style="border-bottom:1px solid #e3e8ed;padding:7px 0"><div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:flex-end">' +
+            '<input data-i="' + i + '" value="' + esc(it.name) + '" style="flex:1 1 230px;width:auto;margin:0;font-size:14px;padding:9px;' + (it.hidden ? 'color:#8a939c;text-decoration:line-through' : '') + '">' +
+            '<span style="display:flex;gap:5px;flex-shrink:0"><button class="hc-btn" data-save="' + i + '" style="padding:9px 10px;white-space:nowrap">저장</button>' +
+            '<button class="hc-btn" data-hide="' + i + '" style="padding:9px 10px;white-space:nowrap">' + (it.hidden ? '다시 사용' : '숨기기') + '</button></span></div>' +
+            (it.old.length ? '<div style="font-size:12px;color:#6b7783;margin-top:3px">예전 이름: ' + esc(it.old.join(', ')) + '</div>' : '') + '</div>';
+        }).join('');
+      }
+      async function run(change, done, logText) {
+        if (busy) return; busy = true; msg.style.color = '#55616e'; msg.textContent = '저장 중...';
+        try { await sxSave(change); draw(); msg.style.color = '#1b7a35'; msg.textContent = '✔ ' + done; HC.toast('✔ ' + done); HC.log('수술명 관리', done, logText); }
+        catch (e) { msg.style.color = '#c0392b'; msg.textContent = '저장하지 못했습니다: ' + (/fetch|abort|JSON/i.test(String(e && (e.name + e.message))) ? '인터넷 연결을 확인하고 다시 시도해 주세요.' : (e && e.message || e)); HC.toast(msg.textContent, null, null, 6); }
+        busy = false;
+      }
+      list.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var i = b.getAttribute('data-save'), h = b.getAttribute('data-hide');
+        if (h !== null) {
+          var t = sxItems[h].name, hide = !sxItems[h].hidden;
+          run(function (items) { var x = sxByName(items, t); if (!x) return '목록이 바뀌었습니다. 창을 다시 열어 주세요.'; x.hidden = hide; }, hide ? '숨겼습니다' : '다시 사용합니다', t);
+        } else if (i !== null) {
+          var from = sxItems[i].name, to = list.querySelector('input[data-i="' + i + '"]').value.trim().replace(/\s+/g, ' ');
+          if (!skey(to)) { msg.style.color = '#c0392b'; msg.textContent = '수술명을 입력해 주세요.'; return; }
+          if (to === from) { msg.style.color = '#55616e'; msg.textContent = '바뀐 내용이 없습니다.'; return; }
+          run(function (items) {
+            var x = sxByName(items, from); if (!x) return '목록이 바뀌었습니다. 창을 다시 열어 주세요.';
+            if (sxTaken(items, to, x)) return '다른 수술에서 이미 쓰는 이름입니다.';
+            x.old = x.old.concat(from).filter(function (n) { return n !== to; }); x.name = to;
+          }, '이름을 바꿨습니다', from + ' → ' + to);
+        }
+      });
+      add.onclick = function () {
+        var inp = d.querySelector('#sx-new'), n = inp.value.trim().replace(/\s+/g, ' ');
+        if (!skey(n)) return;
+        run(function (items) {
+          if (sxTaken(items, n, null)) return '이미 있는 이름입니다.';
+          items.push({ name: n, old: [], hidden: false });
+        }, '추가했습니다', n).then(function () { if (sxByName(sxItems, n)) inp.value = ''; });
+      };
+      var ok = await sxPull(); draw();
+      msg.style.color = ok ? '#55616e' : '#c0392b'; msg.textContent = ok ? '' : '최신 목록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    });
+  }
+  HC.manageSurgery = function () { HC.requireAdmin(sxOpen); };
+
+  sxApply(sxClean(ls(SX_CACHE)) || sxSeed);
+  sxPull();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sxPull(); });
+  (function () {
+    function mount() {
+      var nav = document.getElementById('cnav'); if (!nav || document.getElementById('hc-surgbtn')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'hc-surgbtn'; b.textContent = '✏️ 수술명 관리';
+      b.style.cssText = 'order:6;flex-shrink:0;white-space:nowrap;margin-left:6px;min-height:26px;padding:0 10px;font-size:11.5px;font-weight:700;border-radius:100px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer;font-family:inherit';
+      b.onclick = HC.manageSurgery; nav.appendChild(b);
+    }
+    function go() { mount(); setTimeout(mount, 1000); setTimeout(mount, 3000); }
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  })();
 
 
   /* ===== 오타 사전 (확실한 것만 자동 수정 / 확인이 필요한 것은 HC.TYPO_CHECK 로 목록만 보여준다) ===== */
