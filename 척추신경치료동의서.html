@@ -228,11 +228,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       <td><div class="cbl" data-cb="t3" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">척추 후관절(관절돌기) 차단술<small class="en">Facet Joint Block</small></span></div></td>
       <td><div class="cbl" data-cb="t5" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">미추(꼬리뼈) 경막외 차단술<small class="en">Caudal Epidural Block</small></span></div></td>
     </tr>
-    <tr>
-      <td><div class="cbl" data-cb="t7" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">고주파 신경차단술(열응고술)<small class="en">Radiofrequency Neurotomy (RF Ablation)</small></span></div></td>
-      <td><div class="cbl" data-cb="t8" data-auto="1" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">기타 :</span><input class="f" id="typeEtc" placeholder="직접 입력" autocomplete="off"></div></td>
-    </tr>
-  </table>
+</table>
 
   <div class="sec">2. 환자 상태 확인 <small>(해당되면 체크)</small></div>
   <table class="t-outer" id="cond">
@@ -409,8 +405,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     var cb = e.target.closest("[data-cb]");
     if (cb && !e.target.closest("input")) { setCb(cb, !cb.classList.contains("on")); calc(); }
   });
-  /* '기타' 칸에 글을 쓰면 자동 체크 */
-  $("typeEtc").addEventListener("input", function () { setCb(this.closest("[data-cb]"), this.value.trim() !== ""); });
+  /* 기타 재료 칸에 글을 쓰면 자동 체크 */
   document.querySelectorAll("#mat tr[data-auto]").forEach(function (tr) {
     tr.addEventListener("input", function () {
       var any = tr.querySelector(".nmi").value.trim() || tr.querySelector(".spi").value.trim() || tr.querySelector(".amt").value.trim();
