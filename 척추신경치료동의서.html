@@ -115,6 +115,19 @@ input.f:focus{background:#eef6ff}
 #modal .row{display:flex;gap:8px;margin-top:10px}
 #modal .row .btn{flex:1}
 
+/* 저장목록 */
+#listModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;z-index:10000;padding:60px 12px 12px}
+#listModal.show{display:flex}
+#listModal .box{background:#fff;border-radius:14px;padding:18px;width:min(620px,100%);max-height:calc(100vh - 80px);overflow-y:auto}
+#listModal h3{margin:0 0 10px;font-size:16px}
+#listModal .empty{color:#666;font-size:14px;padding:18px 0;text-align:center}
+#listModal .rec{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e3e7ea;padding:10px 0}
+#listModal .rec .info{flex:1;min-width:0;font-size:14px;line-height:1.45}
+#listModal .rec .info small{color:#555;font-size:12px}
+#listModal .rec .btn{padding:8px 12px}
+#listModal .btn.del{background:#fdecea;color:#b3261e;border:1.5px solid #c0392b}
+#listModal .row{display:flex;justify-content:flex-end;margin-top:12px}
+
 /* ---------- 인쇄 / PDF 캡처 ---------- */
 @page{size:A4 portrait;margin:0}
 @media print{
@@ -164,9 +177,10 @@ body.cap [data-cb].on .cb::after{border-color:#000}
 <div id="bar" class="ui noprint">
   <div class="ttl">🦴 척추신경치료 동의서</div>
   <button class="btn d" id="btnReset" type="button">🗑 새 환자(초기화)</button>
-  <button class="btn s" id="btnLoad" type="button">비급여 앱 환자정보 불러오기</button>
+  <button class="btn p" id="btnSave" type="button">💾 저장</button>
+  <button class="btn s" id="btnList" type="button">📋 저장목록</button>
   <button class="btn s" id="btnPrint" type="button">🖨 인쇄</button>
-  <button class="btn p" id="btnPdf" type="button">⬇ PDF 저장</button>
+  <button class="btn s" id="btnPdf" type="button">⬇ PDF 저장</button>
   <div id="msg"></div>
 </div>
 
@@ -335,6 +349,9 @@ body.cap [data-cb].on .cb::after{border-color:#000}
 
 </div>
 
+<!-- 저장목록 -->
+<div id="listModal" class="ui noprint"><div class="box" id="listBox"></div></div>
+
 <!-- 서명 모달 -->
 <div id="modal" class="ui noprint">
   <div class="box">
@@ -493,37 +510,104 @@ body.cap [data-cb].on .cb::after{border-color:#000}
   }
   document.querySelectorAll(".pad-btn").forEach(function (b) { b.addEventListener("click", function () { openPad(b.getAttribute("data-sig")); }); });
 
-  /* ---------- 비급여 앱 환자정보 불러오기 ---------- */
-  $("btnLoad").onclick = function () {
-    var d = null, s = null;
-    try { d = JSON.parse(localStorage.getItem("bg_pending_claim") || "null"); } catch (e) {}
-    try { s = JSON.parse(localStorage.getItem("cheonan_nav_state") || "null"); } catch (e) {}
-    var name = (d && d.patientName) || (s && s.ptName) || "";
-    var chart = (d && d.patient) || (s && s.chartNo) || "";
-    var diag = (d && d.diagnosis) || (s && s.diagnosis) || "";
-    var dob = (d && d.dob) || (s && s.dob) || "";
-    if (!name && !chart) { msg("다른 앱에서 보낸 환자 정보가 없습니다. 직접 입력해 주세요."); return; }
-    if (name) $("ptName").value = name;
-    if (chart) $("chartNo").value = chart;
-    if (diag) $("diagnosis").value = diag;
-    if (dob) $("ptDob").value = dob;
-    mirror();
-    msg("환자 정보를 불러왔습니다: " + name + (chart ? " (" + chart + ")" : ""));
-  };
-
   /* ---------- 초기화 ---------- */
-  $("btnReset").onclick = function () {
-    if (!confirm("새 환자로 초기화할까요?\n입력한 내용과 서명이 모두 지워집니다.")) return;
+  function clearForm() {
     document.querySelectorAll("input.f").forEach(function (i) { i.value = ""; });
     $("docName").value = DOC_DEFAULT;
     document.querySelectorAll(".amt").forEach(function (i) { i.value = i.getAttribute("data-def") || ""; });
     document.querySelectorAll("[data-cb]").forEach(function (c) { setCb(c, false); });
-    document.querySelectorAll(".ox").forEach(function (b) { b.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); }); b.querySelector(".res").textContent = ""; });
     state.sig = { patient: "", guardian: "", doctor: "" }; renderSigs();
     setToday(); mirror(); calc();
-    try { localStorage.removeItem("bg_pending_claim"); } catch (e) {}
+  }
+  $("btnReset").onclick = function () {
+    if (!confirm("새 환자로 초기화할까요?\n입력한 내용과 서명이 모두 지워집니다.")) return;
+    clearForm();
     msg("새 동의서로 초기화했습니다.");
   };
+
+  /* ---------- 저장 / 저장목록 (이 기기에 저장) ---------- */
+  var REC_PREFIX = "spine_consent_rec_";
+  var FIELDS = ["ptName", "ptDob", "chartNo", "opDate", "diagnosis", "level", "docName", "guName", "relation", "dY", "dM", "dD"];
+  function collect() {
+    var d = { savedAt: new Date().toISOString(), cb: [], rows: {}, sig: {} };
+    FIELDS.forEach(function (id) { d[id] = $(id).value; });
+    document.querySelectorAll("[data-cb].on").forEach(function (c) { d.cb.push(c.getAttribute("data-cb")); });
+    document.querySelectorAll("#mat tr.m").forEach(function (tr) {
+      var k = tr.querySelector("[data-cb]").getAttribute("data-cb");
+      d.rows[k] = { amt: tr.querySelector(".amt").value, nm: tr.querySelector(".nmi") ? tr.querySelector(".nmi").value : "", sp: tr.querySelector(".spi") ? tr.querySelector(".spi").value : "" };
+    });
+    d.sig = { patient: state.sig.patient, guardian: state.sig.guardian, doctor: state.sig.doctor === SIG_JIN ? "" : state.sig.doctor };
+    return d;
+  }
+  function applyData(d) {
+    clearForm();
+    FIELDS.forEach(function (id) { if (d[id] !== undefined && d[id] !== null) $(id).value = d[id]; });
+    (d.cb || []).forEach(function (k) { var c = document.querySelector('[data-cb="' + k + '"]'); if (c) setCb(c, true); });
+    document.querySelectorAll("#mat tr.m").forEach(function (tr) {
+      var k = tr.querySelector("[data-cb]").getAttribute("data-cb"), r = d.rows && d.rows[k];
+      if (!r) return;
+      tr.querySelector(".amt").value = r.amt || "";
+      if (tr.querySelector(".nmi")) tr.querySelector(".nmi").value = r.nm || "";
+      if (tr.querySelector(".spi")) tr.querySelector(".spi").value = r.sp || "";
+    });
+    state.sig = { patient: (d.sig && d.sig.patient) || "", guardian: (d.sig && d.sig.guardian) || "", doctor: (d.sig && d.sig.doctor) || "" };
+    renderSigs(); mirror(); calc();
+  }
+  $("btnSave").onclick = function () {
+    var d = collect();
+    if (!d.ptName.trim() && !d.chartNo.trim()) { msg("환자명 또는 차트번호를 먼저 입력해 주세요."); return; }
+    var key = REC_PREFIX + (d.chartNo.trim() || d.ptName.trim()) + "_" + d.dY + two(d.dM) + two(d.dD);
+    var exists = null;
+    try { exists = localStorage.getItem(key); } catch (e) {}
+    if (exists && !confirm("같은 차트번호와 날짜로 저장된 동의서가 있습니다. 덮어쓸까요?")) return;
+    try { localStorage.setItem(key, JSON.stringify(d)); msg("저장했습니다 (" + (d.ptName || d.chartNo) + ")"); }
+    catch (e) { msg("저장 실패: 저장 공간이 부족합니다. 저장목록에서 오래된 기록을 삭제해 주세요."); }
+  };
+  var listRecs = [];
+  function allRecs() {
+    var r = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(REC_PREFIX) === 0) { try { var d = JSON.parse(localStorage.getItem(k)); d._key = k; r.push(d); } catch (e) {} }
+      }
+    } catch (e) {}
+    r.sort(function (a, b) { return (b.savedAt || "").localeCompare(a.savedAt || ""); });
+    return r;
+  }
+  function showList() {
+    listRecs = allRecs();
+    var h = "<h3>📋 저장된 동의서 (" + listRecs.length + "건)</h3>";
+    if (!listRecs.length) h += '<div class="empty">저장된 동의서가 없습니다.</div>';
+    listRecs.forEach(function (d, i) {
+      var signed = d.sig && (d.sig.patient || d.sig.guardian) ? " · 서명 있음" : "";
+      var when = ""; try { when = new Date(d.savedAt).toLocaleString("ko-KR"); } catch (e) {}
+      h += '<div class="rec"><div class="info"><b>' + esc(d.ptName || "(이름 없음)") + "</b> " + esc(d.chartNo ? "· 차트 " + d.chartNo : "") +
+        "<br><small>시술일 " + esc(d.opDate || "") + " · 저장 " + esc(when) + signed + "</small></div>" +
+        '<button class="btn p" type="button" data-load="' + i + '">불러오기</button>' +
+        '<button class="btn del" type="button" data-del="' + i + '">삭제</button></div>';
+    });
+    h += '<div class="row"><button class="btn" type="button" id="lClose">닫기</button></div>';
+    $("listBox").innerHTML = h; $("listModal").className = "ui noprint show";
+  }
+  function closeList() { $("listModal").className = "ui noprint"; }
+  $("btnList").onclick = showList;
+  $("listModal").addEventListener("click", function (e) {
+    if (e.target === $("listModal") || e.target.id === "lClose") { closeList(); return; }
+    var l = e.target.closest("[data-load]"), x = e.target.closest("[data-del]");
+    if (l) {
+      var d = listRecs[+l.getAttribute("data-load")];
+      if (!d) return;
+      if ($("ptName").value.trim() && !confirm("지금 입력 중인 내용이 사라집니다. 불러올까요?")) return;
+      applyData(d); closeList(); msg("불러왔습니다: " + (d.ptName || d.chartNo || ""));
+    } else if (x) {
+      var r = listRecs[+x.getAttribute("data-del")];
+      if (!r) return;
+      if (!confirm((r.ptName || r.chartNo || "이 기록") + " 동의서를 삭제할까요?\n삭제하면 되돌릴 수 없습니다.")) return;
+      try { localStorage.removeItem(r._key); } catch (e) {}
+      showList(); msg("삭제했습니다.");
+    }
+  });
 
   /* ---------- 인쇄 ---------- */
   $("btnPrint").onclick = function () {
