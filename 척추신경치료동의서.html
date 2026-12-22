@@ -237,24 +237,17 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     </tr>
   </table>
 
-  <div class="sec">2. 환자 상태 확인 <small>(해당 없음 X / 해당 있음 O)</small></div>
+  <div class="sec">2. 환자 상태 확인 <small>(해당되면 체크)</small></div>
   <table class="t-outer" id="cond">
-    <colgroup><col style="width:31%"><col style="width:19%"><col style="width:31%"><col style="width:19%"></colgroup>
-    <tr>
-      <td class="qlbl">항응고제·항혈소판제(아스피린, 와파린 등) 복용</td><td><div class="ox" data-k="c1"><button type="button" class="o" data-v="O" aria-label="항응고제 복용 O">O</button><button type="button" class="x" data-v="X" aria-label="항응고제 복용 X">X</button><span class="res"></span></div></td>
-      <td class="qlbl">약물·조영제·마취제 알레르기</td><td><div class="ox" data-k="c2"><button type="button" class="o" data-v="O" aria-label="알레르기 O">O</button><button type="button" class="x" data-v="X" aria-label="알레르기 X">X</button><span class="res"></span></div></td>
-    </tr>
-    <tr>
-      <td class="qlbl">당뇨병</td><td><div class="ox" data-k="c3"><button type="button" class="o" data-v="O" aria-label="당뇨병 O">O</button><button type="button" class="x" data-v="X" aria-label="당뇨병 X">X</button><span class="res"></span></div></td>
-      <td class="qlbl">고혈압·심장질환</td><td><div class="ox" data-k="c4"><button type="button" class="o" data-v="O" aria-label="고혈압 심장질환 O">O</button><button type="button" class="x" data-v="X" aria-label="고혈압 심장질환 X">X</button><span class="res"></span></div></td>
-    </tr>
-    <tr>
-      <td class="qlbl">임신 또는 임신 가능성</td><td><div class="ox" data-k="c5"><button type="button" class="o" data-v="O" aria-label="임신 O">O</button><button type="button" class="x" data-v="X" aria-label="임신 X">X</button><span class="res"></span></div></td>
-      <td class="qlbl">시술 부위 감염 또는 발열</td><td><div class="ox" data-k="c6"><button type="button" class="o" data-v="O" aria-label="감염 발열 O">O</button><button type="button" class="x" data-v="X" aria-label="감염 발열 X">X</button><span class="res"></span></div></td>
-    </tr>
-    <tr>
-      <th class="lbl" style="font-size:10pt">기타 특이사항</th><td class="val" colspan="3"><input class="f" id="condEtc" placeholder="기타 특이사항" autocomplete="off"></td>
-    </tr>
+    <tr><td style="padding:0">
+      <div class="cbrow" style="padding:1mm 2mm">
+        <div class="cbl" data-cb="s1" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">항응고제·항혈소판제 복용</span></div>
+        <div class="cbl" data-cb="s2" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">당뇨병</span></div>
+        <div class="cbl" data-cb="s3" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">약물·조영제 알레르기</span></div>
+        <div class="cbl" data-cb="s4" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">임신 가능성</span></div>
+        <div class="cbl" data-cb="s5" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">시술 부위 감염·발열</span></div>
+      </div>
+    </td></tr>
   </table>
 
   <div class="sec">3. 비급여 치료재료·약제 <small>(사용하는 항목에 체크, 금액은 수정 가능)</small></div>
@@ -286,11 +279,6 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       <td class="nm"><input class="f nmi" placeholder="기타 품명" aria-label="기타 품명 1"></td><td class="sp"><input class="f spi" placeholder="규격" aria-label="기타 규격 1"></td>
       <td><input class="f amt" inputmode="numeric" data-def="" value="" placeholder="금액 입력" aria-label="기타 금액 1"><span class="won">원</span></td>
     </tr>
-    <tr class="m" data-auto="1">
-      <td class="c"><div class="cbl" data-cb="m6" role="checkbox" aria-checked="false" aria-label="기타 재료 2"><span class="cb"></span></div></td>
-      <td class="nm"><input class="f nmi" placeholder="기타 품명" aria-label="기타 품명 2"></td><td class="sp"><input class="f spi" placeholder="규격" aria-label="기타 규격 2"></td>
-      <td><input class="f amt" inputmode="numeric" data-def="" value="" placeholder="금액 입력" aria-label="기타 금액 2"><span class="won">원</span></td>
-    </tr>
     <tr>
       <th class="lbl" colspan="3" style="font-weight:700">합계 (선택한 항목)</th>
       <td class="val" style="text-align:right;font-weight:700;padding-right:8mm"><span id="total">0</span> 원</td>
@@ -308,24 +296,16 @@ body.cap [data-cb].on .cb::after{border-color:#000}
 
   <div class="sec" style="margin-top:7mm">4. 설명사항</div>
   <div class="body">
-    <p class="it">가. 시술의 목적 및 효과</p>
-    <p class="dash">- 척추 주변 신경과 구조물의 염증·부종·유착을 줄여 허리·목·다리·팔의 통증과 저림을 완화하는 것이 목적입니다. 효과의 정도와 지속 기간은 사람마다 다르며, 일시적이거나 효과가 없을 수 있고 반복 시술이 필요할 수 있습니다.</p>
-    <p class="it">나. 시술 과정 및 방법</p>
-    <p class="dash">- 시술 부위를 소독하고 국소마취를 한 뒤, 영상(C-arm 투시)으로 위치를 확인하면서 바늘(또는 카테터)을 목표 부위에 위치시킵니다. 조영제(옴니파크)로 약물이 퍼지는 위치를 확인한 후 국소마취제와 스테로이드 등의 약물을 주입합니다. 시술 시간은 약 15~30분이며 환자 상태에 따라 달라질 수 있고, 시술 후 일정 시간 안정을 취한 뒤 귀가합니다.</p>
-    <p class="it">다. 발생 가능한 합병증(후유증)</p>
-    <p class="dash">- 시술 부위 통증·멍·부종, 일시적인 증상 악화, 두통(경막 천자), 일시적인 팔·다리 힘 빠짐이나 감각 변화, 혈압 저하·어지러움</p>
-    <p class="dash">- 감염(경막외 농양, 수막염 등), 출혈·혈종, 신경 손상(드물게 마비 등)</p>
-    <p class="dash">- 조영제·마취제·약물에 대한 알레르기 반응(발진, 호흡곤란, 쇼크 등)</p>
-    <p class="dash">- 스테로이드 부작용(혈당 상승, 안면 홍조, 불면, 월경 불규칙, 체액 저류 등), 카테터 사용 시 위치 이탈·파손</p>
-    <p class="dash">- 합병증이 발생하면 필요한 응급처치와 치료를 시행하며, 경우에 따라 상급 의료기관으로 전원될 수 있습니다.</p>
-    <p class="it">라. 시술 전후 주의사항</p>
-    <p class="dash">- 항응고제·항혈소판제 복용, 당뇨, 알레르기, 임신 가능성, 감염·발열 증상은 시술 전에 반드시 의료진에게 알려야 합니다.</p>
-    <p class="dash">- 시술 당일에는 시술 부위를 청결히 하고, 시술 후 당일 음주·사우나·무리한 운동을 피하며 운전은 삼가시기 바랍니다.</p>
-    <p class="dash">- 시술 후 발열, 시술 부위 붓기·고름, 심한 통증, 다리 힘 빠짐, 대소변 장애, 호흡곤란이 나타나면 즉시 내원하거나 응급실을 방문해야 합니다.</p>
-    <p class="it">마. 시술 방법·범위 변경 가능성</p>
-    <p class="dash">- 시술 중 환자의 상태에 따라 시술 방법, 범위, 약제가 변경되거나 추가될 수 있습니다.</p>
-    <p class="it">바. 비급여 치료재료·약제</p>
-    <p class="dash">- 앞 쪽 3항에서 선택한 치료재료·약제(조영제 옴니파크 포함)는 건강보험이 적용되지 않는 비급여 항목이며 비용은 전액 본인이 부담합니다.</p>
+    <p class="it">가. 목적 및 효과</p>
+    <p class="dash">- 척추 신경 주변의 염증과 통증을 줄이는 시술입니다. 효과는 사람마다 다르고 일시적일 수 있으며, 반복 시술이 필요할 수 있습니다.</p>
+    <p class="it">나. 시술 방법</p>
+    <p class="dash">- 소독과 국소마취 후 영상(C-arm)으로 위치를 확인하며 바늘(또는 카테터)을 넣고, 조영제(옴니파크)로 확인한 뒤 약물을 주입합니다. 약 15~30분 걸리며 시술 후 잠시 안정을 취합니다.</p>
+    <p class="it">다. 발생 가능한 합병증</p>
+    <p class="dash">- 통증·멍, 두통, 감염, 출혈, 신경 손상(드묾), 조영제·약물 알레르기, 스테로이드 부작용(혈당 상승, 안면 홍조 등)이 생길 수 있습니다. 발생 시 응급처치를 하며 필요하면 상급 병원으로 전원합니다.</p>
+    <p class="it">라. 주의사항</p>
+    <p class="dash">- 항응고제 복용, 알레르기, 임신 가능성, 발열은 시술 전에 알려 주세요. 시술 당일 음주·사우나·운전은 삼가고, 발열·심한 통증·다리 힘 빠짐·대소변 장애가 있으면 즉시 내원하세요.</p>
+    <p class="it">마. 비급여 및 변경 가능성</p>
+    <p class="dash">- 앞 쪽 3항에서 선택한 재료·약제(옴니파크 포함)는 건강보험이 적용되지 않으며 전액 본인이 부담합니다. 시술 중 환자 상태에 따라 방법·약제가 변경될 수 있습니다.</p>
   </div>
 
   <div class="consent">
