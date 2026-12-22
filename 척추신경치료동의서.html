@@ -528,7 +528,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
   };
 
   /* ---------- 저장 / 저장목록 (이 기기에 저장) ---------- */
-  var SHEET_URL = "";   // 구글시트(Apps Script 웹앱) 주소. 비어 있으면 이 기기에만 저장
+  var SHEET_URL = "https://script.google.com/macros/s/AKfycbxm3_vq0UWLBgcCk5pH0P0XHomVK_zLqzyVprLtEWGAh67rpmm4tuO1zrccj1SQwpg79g/exec";   // 구글시트(Apps Script 웹앱) 주소. 비어 있으면 이 기기에만 저장
   var REC_PREFIX = "spine_consent_rec_";
   function remote(action, payload) {
     if (!SHEET_URL) return Promise.reject(new Error("구글시트 주소 없음"));
