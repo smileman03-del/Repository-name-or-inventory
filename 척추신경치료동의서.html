@@ -57,6 +57,7 @@ input.f:focus{background:#eef6ff}
 [data-cb].on .cb::after{content:"";position:absolute;left:31%;top:4%;width:30%;height:62%;border:solid #0b3d91;border-width:0 calc(var(--cbs)*.15) calc(var(--cbs)*.15) 0;transform:rotate(45deg)}
 .cbl{display:flex;align-items:center;gap:2mm;cursor:pointer;min-height:var(--rowh);padding:0 2.5mm;user-select:none;-webkit-user-select:none}
 .cbl .tx{flex:none}
+.cbl .tx small.en{display:block;font-size:8.5pt;line-height:1.2;color:#444;margin-top:.3mm}
 .cbl input.f{flex:1;min-width:0;border-bottom:1px solid #aaa;padding:2px 4px}
 .cbrow{display:flex;flex-wrap:wrap;align-items:center;padding:0 2mm}
 .cbrow .cbl{padding:0 3mm 0 1mm}
@@ -220,19 +221,19 @@ body.cap [data-cb].on .cb::after{border-color:#000}
   <table class="t-outer" id="types">
     <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
     <tr>
-      <td><div class="cbl" data-cb="t1" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">경막외 신경차단술(경막외 주사)</span></div></td>
-      <td><div class="cbl" data-cb="t2" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">선택적 신경근 차단술</span></div></td>
+      <td><div class="cbl" data-cb="t1" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">경막외 신경차단술(경막외 주사)<small class="en">Epidural Nerve Block</small></span></div></td>
+      <td><div class="cbl" data-cb="t2" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">선택적 신경근 차단술<small class="en">Selective Nerve Root Block (SNRB)</small></span></div></td>
     </tr>
     <tr>
-      <td><div class="cbl" data-cb="t3" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">척추 후관절(관절돌기) 차단술</span></div></td>
-      <td><div class="cbl" data-cb="t4" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">천장관절 차단술</span></div></td>
+      <td><div class="cbl" data-cb="t3" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">척추 후관절(관절돌기) 차단술<small class="en">Facet Joint Block</small></span></div></td>
+      <td><div class="cbl" data-cb="t4" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">천장관절 차단술<small class="en">Sacroiliac Joint Block</small></span></div></td>
     </tr>
     <tr>
-      <td><div class="cbl" data-cb="t5" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">미추(꼬리뼈) 경막외 차단술</span></div></td>
-      <td><div class="cbl" data-cb="t6" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">경피적 경막외강 신경성형술(PEN)</span></div></td>
+      <td><div class="cbl" data-cb="t5" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">미추(꼬리뼈) 경막외 차단술<small class="en">Caudal Epidural Block</small></span></div></td>
+      <td><div class="cbl" data-cb="t6" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">경피적 경막외강 신경성형술(PEN)<small class="en">Percutaneous Epidural Neuroplasty</small></span></div></td>
     </tr>
     <tr>
-      <td><div class="cbl" data-cb="t7" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">고주파 신경차단술(열응고술)</span></div></td>
+      <td><div class="cbl" data-cb="t7" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">고주파 신경차단술(열응고술)<small class="en">Radiofrequency Neurotomy (RF Ablation)</small></span></div></td>
       <td><div class="cbl" data-cb="t8" data-auto="1" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">기타 :</span><input class="f" id="typeEtc" placeholder="직접 입력" autocomplete="off"></div></td>
     </tr>
   </table>
@@ -265,13 +266,13 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       <td><input class="f amt" inputmode="numeric" data-def="30,000" value="30,000" aria-label="마이크로다인 프렙 금액"><span class="won">원</span></td>
     </tr>
     <tr class="m">
-      <td class="c"><div class="cbl" data-cb="m3" role="checkbox" aria-checked="false" aria-label="리포타손주"><span class="cb"></span></div></td>
-      <td class="nm">리포타손주</td><td class="sp">4mg · 약제</td>
-      <td><input class="f amt" inputmode="numeric" data-def="80,000" value="80,000" aria-label="리포타손주 금액"><span class="won">원</span></td>
+      <td class="c"><div class="cbl" data-cb="m3" role="checkbox" aria-checked="false" aria-label="리포라제주"><span class="cb"></span></div></td>
+      <td class="nm">리포라제주</td><td class="sp">약제</td>
+      <td><input class="f amt" inputmode="numeric" data-def="80,000" value="80,000" aria-label="리포라제주 금액"><span class="won">원</span></td>
     </tr>
     <tr class="m">
-      <td class="c"><div class="cbl" data-cb="m4" role="checkbox" aria-checked="false" aria-label="옴니파크 20ml"><span class="cb"></span></div></td>
-      <td class="nm">옴니파크 (조영제)</td><td class="sp">20ml · 약제</td>
+      <td class="c"><div class="cbl" data-cb="m4" role="checkbox" aria-checked="false" aria-label="옴니파크 300주"><span class="cb"></span></div></td>
+      <td class="nm">옴니파크 300주 (조영제)</td><td class="sp">약제</td>
       <td><input class="f amt" inputmode="numeric" data-def="" value="" placeholder="금액 입력" aria-label="옴니파크 금액"><span class="won">원</span></td>
     </tr>
     <tr class="m" data-auto="1">
