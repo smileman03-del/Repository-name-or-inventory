@@ -13,12 +13,46 @@
   a:hover{color:#2C577F;}
   button{font-family:inherit;}
   input,select{font-family:inherit;}
-  @page{size:A4 landscape;margin:12mm;}h
+  @page{size:A4 landscape;margin:12mm;}
   @media print{
     [data-noprint="true"]{display:none !important;}
     body[data-print-mode="month-report"] .app-shell{display:none !important;}
     body[data-print-mode="day-plan"] .month-report-modal{display:none !important;}
     .month-report-modal, .day-plan-print-wrap{position:static !important;box-shadow:none !important;background:#fff !important;}
+  }
+  /* ===== 월간 달력 인쇄 (A4 가로) ===== */
+  #monthPrint{position:absolute;left:-10000px;top:0;width:272mm;color:#1F2430;background:#fff;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #monthPrint .mp-stripe{height:1.6mm;border-radius:1mm;background:linear-gradient(to right,#1a3a5c 0 40%,#2f6fb0 40% 65%,#5aa832 65% 80%,#f39c12 80% 92%,#d9363e 92%);}
+  #monthPrint .mp-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:15mm;}
+  #monthPrint .mp-logo{height:11.5mm;justify-self:start;}
+  #monthPrint .mp-title{font-size:19pt;font-weight:900;color:#1a3a5c;white-space:nowrap;}
+  #monthPrint .mp-sum{justify-self:end;display:flex;gap:1.5mm;}
+  #monthPrint .mp-pill{border-radius:2mm;padding:1mm 2.6mm;text-align:center;font-size:7.5pt;font-weight:700;line-height:1.25;}
+  #monthPrint .mp-pill b{display:block;font-size:12.5pt;font-weight:900;}
+  #monthPrint .mp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.8mm;}
+  #monthPrint .mp-wd{text-align:center;font-size:10pt;font-weight:800;height:6mm;line-height:6mm;background:#1a3a5c;color:#fff;border-radius:1.5mm;}
+  #monthPrint .mp-wd.mp-sun{background:#c8323f;}
+  #monthPrint .mp-wd.mp-sat{background:#2f6fb0;}
+  #monthPrint .mp-cell{border:0.3mm solid #cfd8e3;border-radius:1.5mm;padding:0.5mm 0.8mm 0.8mm;box-sizing:border-box;break-inside:avoid;background:#fff;}
+  #monthPrint .mp-cell.mp-sun{background:#fff5f6;}
+  #monthPrint .mp-cell.mp-sat{background:#f3f8fd;}
+  #monthPrint .mp-cell.mp-empty{background:#f4f5f7;border-color:#e6e9ee;}
+  #monthPrint .mp-date{display:flex;justify-content:space-between;align-items:center;font-size:11pt;font-weight:900;line-height:1.25;}
+  #monthPrint .mp-cnt{font-size:7pt;font-weight:800;background:#1a3a5c;color:#fff;border-radius:3mm;padding:0 1.6mm;}
+  #monthPrint .mp-item{line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;margin-top:0.5mm;padding:0.2mm 0.8mm;border-left:0.9mm solid #2f6fb0;background:#e8f1fb;border-radius:0.8mm;}
+  #monthPrint .mp-item.st-done{border-color:#2e9e5b;background:#e6f4ec;}
+  #monthPrint .mp-item.st-ing{border-color:#e08a2b;background:#fff1de;}
+  #monthPrint .mp-item.st-em{border-color:#d9363e;background:#fde7ea;}
+  #monthPrint .mp-dense .mp-item{margin-top:0.2mm;padding:0 0.6mm;line-height:1.1;}
+  #monthPrint .mp-red{color:#c81e32;}
+  #monthPrint .mp-blue{color:#1f5c99;}
+  #monthPrint .mp-legend{display:flex;justify-content:space-between;font-size:7.5pt;color:#555;margin-top:1.5mm;}
+  #monthPrint .mp-legend i{display:inline-block;width:3mm;height:3mm;border-radius:0.8mm;margin:0 1mm 0 3mm;vertical-align:-0.5mm;}
+  @media print{
+    html[data-print-mode="month-cal"]{background:#fff;}
+    html[data-print-mode="month-cal"] > *:not(head):not(#monthPrint){display:none !important;}
+    html[data-print-mode="month-cal"] #monthPrint{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    html:not([data-print-mode="month-cal"]) #monthPrint{display:none !important;}
   }
   /* ===== 카드형 일간 레이아웃 ===== */
   .day-summary-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
@@ -610,6 +644,82 @@ function renderWeekView(){
     </div>`;
 }
 
+// ===== 월간 달력 인쇄 =====
+function buildMonthPrint(){
+  const old = document.getElementById('monthPrint');
+  if (old) old.remove();
+  const y = state.monthYear, m = state.monthMonth;
+  const map = byDateMap();
+  const offset = new Date(y, m, 1).getDay();
+  const days = new Date(y, m+1, 0).getDate();
+  const weeks = Math.ceil((offset + days) / 7);
+  let total = 0, done = 0, canc = 0, cells = '';
+  for (let i=0;i<weeks*7;i++){
+    const n = i - offset + 1;
+    if (n < 1 || n > days){ cells += '<div class="mp-cell mp-empty"></div>'; continue; }
+    const d = new Date(y, m, n);
+    const ds = toISO(d);
+    const recs = (map[ds]||[]).slice().sort((a,b)=>timeToMinutes(a.time)-timeToMinutes(b.time));
+    const active = recs.filter(r => r.status !== '취소');
+    total += active.length; canc += recs.length - active.length; done += recs.filter(r => r.status === '완료').length;
+    const red = d.getDay()===0 || KR_HOLIDAYS.has(ds);
+    const color = red ? ' mp-red' : (d.getDay()===6 ? ' mp-blue' : '');
+    const bg = red ? ' mp-sun' : (d.getDay()===6 ? ' mp-sat' : '');
+    const items = active.map(r => {
+      const side = r.side && r.side !== '해당없음' ? '(' + esc(r.side) + ')' : '';
+      const tag = r.status === '완료' ? ' ✓완료' : (r.status === '진행 중' ? ' ▶진행' : '');
+      const cls = r.urgency === '응급' ? 'st-em' : (r.status === '완료' ? 'st-done' : (r.status === '진행 중' ? 'st-ing' : ''));
+      return `<div class="mp-item ${cls}">${r.urgency==='응급'?'<b class="mp-red">응급</b> ':''}${esc(r.time||'')} <b>${esc(r.name)||'-'}</b> ${esc(dispSurg(r.surgeryName))}${side}<b>${tag}</b></div>`;
+    }).join('');
+    cells += `<div class="mp-cell${bg}"><div class="mp-date${color}">${n}${active.length?`<span class="mp-cnt">${active.length}건</span>`:''}</div>${items}</div>`;
+  }
+  const wd = WEEKDAY_LABELS.map((l,i)=>`<div class="mp-wd${i===0?' mp-sun':(i===6?' mp-sat':'')}">${l}</div>`).join('');
+  const logo = document.querySelector('.plan-hdr img');
+  const pill = (label, v, bg, fg) => `<div class="mp-pill" style="background:${bg};color:${fg};"><b>${v}</b>${label}</div>`;
+  const key = (label, c) => `<i style="background:${c};"></i>${label}`;
+  const box = document.createElement('div');
+  box.id = 'monthPrint';
+  box.innerHTML = `<div class="mp-stripe"></div>
+    <div class="mp-head">${logo?`<img class="mp-logo" src="${logo.src}" alt="본정형외과">`:'<span></span>'}
+      <div class="mp-title">${y}년 ${m+1}월 수술계획표</div>
+      <div class="mp-sum">${pill('수술',total,'#e8f1fb','#1f5c99')}${pill('완료',done,'#e6f4ec','#1f7a45')}${pill('취소',canc,'#eef0f3','#6b7280')}</div></div>
+    <div class="mp-grid">${wd}${cells}</div>
+    <div class="mp-legend"><span>${key('예정','#2f6fb0')}${key('진행','#e08a2b')}${key('완료','#2e9e5b')}${key('응급','#d9363e')} &nbsp;· 취소 수술은 달력에서 제외</span><span>천안본정형외과 · 출력일 ${toISO(new Date())}</span></div>`;
+  document.documentElement.appendChild(box);
+  fitMonthPrint(box, weeks);
+}
+// 한 장에 들어가도록 글자 크기를 줄이고, 그래도 넘치면 잘라내지 않고 다음 장으로 넘김
+function fitMonthPrint(box, weeks){
+  const grid = box.querySelector('.mp-grid');
+  grid.style.gridTemplateRows = '6mm repeat(' + weeks + ', minmax(min-content, 1fr))';
+  grid.style.height = '157mm';
+  const limit = grid.clientHeight;
+  // 격자 줄 높이 합계가 한 장 높이를 넘는지 확인
+  const over = () => getComputedStyle(grid).gridTemplateRows.split(' ').reduce((a,v) => a + parseFloat(v), 0) > limit + 1;
+  let size = 8.5;
+  const apply = () => box.querySelectorAll('.mp-item').forEach(e => e.style.fontSize = size + 'pt');
+  apply();
+  if (over()){ size = 7; apply(); grid.classList.add('mp-dense'); } // 수술이 많은 달은 간격을 먼저 좁힘
+  while (size > 5.5 && over()){ size -= 0.5; apply(); }
+  if (over()) grid.style.height = 'auto';
+}
+async function printMonthCalendar(){
+  buildMonthPrint(); // 로고 그림이 준비된 뒤 인쇄
+  const img = document.querySelector('#monthPrint img');
+  if (img && img.decode) { try { await img.decode(); } catch(e) {} }
+  window.print();
+}
+window.addEventListener('beforeprint', () => {
+  if (state.view !== 'month') return;
+  document.documentElement.setAttribute('data-print-mode','month-cal');
+  buildMonthPrint();
+});
+window.addEventListener('afterprint', () => {
+  document.documentElement.removeAttribute('data-print-mode');
+  const el = document.getElementById('monthPrint');
+  if (el) el.remove();
+});
+
 function renderMonthView(){
   const monthLabel = state.monthYear + '년 ' + (state.monthMonth+1) + '월';
   const map = byDateMap();
@@ -664,6 +774,7 @@ function renderMonthView(){
         <div style="font-size:1.4rem;font-weight:800;min-width:140px;text-align:center;">${monthLabel}</div>
         <button id="btnNextMonth" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;width:52px;height:52px;border-radius:10px;font-size:1.6rem;font-weight:700;cursor:pointer;">›</button>
         <button id="btnTodayMonth" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#6B7280;padding:10px 16px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">오늘</button>
+        <button id="btnPrintMonth" style="border:1px solid #2f6fb0;background:#FFFFFF;color:#2f6fb0;min-height:44px;padding:10px 16px;border-radius:10px;font-size:1rem;font-weight:800;cursor:pointer;white-space:nowrap;">🖨 달력 인쇄</button>
       </div>
       <div style="background:#e8f0f8;border:1px solid #C9DAEA;border-radius:12px;padding:10px 18px;font-size:1rem;font-weight:700;color:#2f6fb0;">
         이달 수술 ${monthTotalCount}건 <span style="font-size:0.78rem;font-weight:600;">(취소 제외)</span>&nbsp;&nbsp;·&nbsp;&nbsp;완료 ${monthCompletedCount}건&nbsp;&nbsp;·&nbsp;&nbsp;취소 ${monthCancelledCount}건 <span style="font-size:0.78rem;font-weight:600;">(별도 · 접수 전체 ${monthTotalCount + monthCancelledCount}건)</span>
@@ -819,6 +930,7 @@ function attachBodyHandlers(){
   if (state.view === 'month') {
     if (q('btnPrevMonth')) q('btnPrevMonth').onclick = () => { let m=state.monthMonth-1,y=state.monthYear; if(m<0){m=11;y--;} state.monthMonth=m; state.monthYear=y; renderBody(); };
     if (q('btnNextMonth')) q('btnNextMonth').onclick = () => { let m=state.monthMonth+1,y=state.monthYear; if(m>11){m=0;y++;} state.monthMonth=m; state.monthYear=y; renderBody(); };
+    if (q('btnPrintMonth')) q('btnPrintMonth').onclick = printMonthCalendar;
     if (q('btnTodayMonth')) q('btnTodayMonth').onclick = () => { const d=new Date(); state.monthYear=d.getFullYear(); state.monthMonth=d.getMonth(); renderBody(); };
     document.querySelectorAll('.dayCell').forEach(el => {
       el.onclick = () => { state.selectedDate = el.getAttribute('data-date'); state.view = 'day'; render(); };
