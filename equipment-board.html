@@ -1099,11 +1099,11 @@
         </div>
         <div>
           <label for="f-lastCheck">마지막 점검일</label>
-          <input id="f-lastCheck" type="date">
+          <input id="f-lastCheck" type="date" max="9999-12-31">
         </div>
         <div>
           <label for="f-nextCheck">다음 점검 예정일</label>
-          <input id="f-nextCheck" type="date">
+          <input id="f-nextCheck" type="date" max="9999-12-31">
         </div>
         <div class="span-2">
           <label for="f-note">비고</label>
@@ -1146,7 +1146,7 @@
       <div class="form-grid">
         <div>
           <label for="r-date">수리일</label>
-          <input id="r-date" type="date" required>
+          <input id="r-date" type="date" max="9999-12-31" required>
         </div>
         <div>
           <label for="r-cost">수리 비용 (원)</label>

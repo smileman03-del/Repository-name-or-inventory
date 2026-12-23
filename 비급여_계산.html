@@ -537,9 +537,9 @@ function reviewView() {
     pSurgName = el('<input placeholder="수술명 (예: 관절경적 전방십자인대 재건술)" value="' + esc(surgNameVal()) + '" style="margin-top:8px">');
     pSurgName.addEventListener("input", function (e) { S.surgName = e.target.value; S.surgNameSet = true; });
   }
-  var pSurgDate = el('<div style="margin-top:8px"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">수술날짜</div><input type="date" value="' + esc(S.surgDate) + '" style="width:100%;box-sizing:border-box"></div>');
+  var pSurgDate = el('<div style="margin-top:8px"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">수술날짜</div><input type="date" max="9999-12-31" value="' + esc(S.surgDate) + '" style="width:100%;box-sizing:border-box"></div>');
   pSurgDate.querySelector('input').addEventListener("input", function (e) { S.surgDate = e.target.value; });
-  var pDob = el('<div style="margin-top:8px"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">생년월일</div><input type="date" value="' + esc(S.dob) + '" style="width:100%;box-sizing:border-box"></div>');
+  var pDob = el('<div style="margin-top:8px"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">생년월일</div><input type="date" max="9999-12-31" value="' + esc(S.dob) + '" style="width:100%;box-sizing:border-box"></div>');
   pDob.querySelector('input').addEventListener("input", function (e) { S.dob = e.target.value; });
   var p2 = el('<input placeholder="작성자" value="' + esc(S.staff) + '" style="margin-top:8px">');
   p2.addEventListener("input", function (e) { S.staff = e.target.value; localStorage.setItem("bg_staff", e.target.value); });

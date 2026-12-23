@@ -388,7 +388,7 @@ button.action.danger:hover{background:#fadbd8}
       <div class="grid cols-3">
         <div class="field"><label>차트번호<span class="req">*</span></label><input type="text" id="p_no" placeholder="예: 24-01023"></div>
         <div class="field"><label>환자명<span class="req">*</span></label><input type="text" id="p_name" placeholder="홍길동"></div>
-        <div class="field"><label>생년월일</label><input type="date" id="p_dob"></div>
+        <div class="field"><label>생년월일</label><input type="date" max="9999-12-31" id="p_dob"></div>
         <div class="field">
           <label>성별<span class="req">*</span></label>
           <div class="radio-row">
@@ -404,7 +404,7 @@ button.action.danger:hover{background:#fadbd8}
     <div class="card">
       <h2><span class="idx">02</span> 수술 정보</h2>
       <div class="grid cols-3">
-        <div class="field"><label>수술일자<span class="req">*</span></label><input type="date" id="s_date"></div>
+        <div class="field"><label>수술일자<span class="req">*</span></label><input type="date" max="9999-12-31" id="s_date"></div>
         <div class="field"><label>수술 시작시간</label><input type="time" id="s_start"></div>
         <div class="field"><label>수술 종료시간</label><input type="time" id="s_end"></div>
         <div class="field full">

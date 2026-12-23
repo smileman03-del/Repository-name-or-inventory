@@ -1008,7 +1008,7 @@ function renderModals(){
       } else if (f.kind === 'number') {
         input = `<input type="number" class="formField" data-key="${f.key}" value="${val}" style="width:100%;padding:9px 10px;font-size:0.95rem;border-radius:9px;border:1px solid #E3E7ED;box-sizing:border-box;"/>`;
       } else if (f.kind === 'date') {
-        input = `<input type="date" class="formField" data-key="${f.key}" value="${val}" style="width:100%;padding:9px 10px;font-size:0.95rem;border-radius:9px;border:1px solid #E3E7ED;box-sizing:border-box;"/>`;
+        input = `<input type="date" max="9999-12-31" class="formField" data-key="${f.key}" value="${val}" style="width:100%;padding:9px 10px;font-size:0.95rem;border-radius:9px;border:1px solid #E3E7ED;box-sizing:border-box;"/>`;
       } else if (f.kind === 'time') {
         input = `<input type="time" class="formField" data-key="${f.key}" value="${val}" style="width:100%;padding:9px 10px;font-size:0.95rem;border-radius:9px;border:1px solid #E3E7ED;box-sizing:border-box;"/>`;
       } else {
