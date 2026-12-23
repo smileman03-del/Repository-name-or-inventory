@@ -21,6 +21,10 @@ body{background:#e9ecef;font-family:"바탕","Batang","Noto Serif KR","Nanum Mye
 #cnav .cn-step{cursor:pointer;padding:3px 7px;border-radius:4px;color:rgba(255,255,255,.78);font-size:11px;white-space:nowrap;flex-shrink:0;text-decoration:none}
 #cnav .cn-step:hover{background:rgba(255,255,255,.15);color:#fff}
 #cnav .cn-step.active{background:#fff;color:var(--navy);font-weight:700;cursor:default}
+#cnav .cn-menu-btn{display:none;align-items:center;gap:4px;background:#fff;color:#1a3a5c;border:0;border-radius:4px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:1280px){#cnav .cn-brand{display:none}#cnav .cn-menu-btn{display:inline-flex}#cnav .cn-steps{display:none}#cnav.open .cn-steps{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:36px;left:0;right:0;background:#1a3a5c;padding:6px;gap:2px;overflow:visible;box-shadow:0 6px 12px rgba(0,0,0,.35)}#cnav .cn-sep{display:none}#cnav .cn-step{padding:11px 12px;font-size:14px}}
+@media(max-width:1280px){#cnav.open .cn-steps{max-height:calc(100vh - 90px);overflow-y:auto}#cnav .cn-step{display:block;flex-shrink:0}}
+@media screen and (max-width:560px){#cnav .cn-logo,#cnav #storageBadge{display:none!important}#cnav #storageBadge,#cnav .hc-sync:not(.fail){display:none!important}}
 
 /* ---------- 도구 모음 ---------- */
 #bar{position:sticky;top:36px;z-index:50;background:#fff;border-bottom:1px solid #d5d9dd;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -398,6 +402,11 @@ body.cap [data-cb].on .cb::after{border-color:#000}
         : '<a class="cn-step" href="' + encodeURI(APPS[i].u) + '">' + APPS[i].e + " " + APPS[i].n + "</a>";
     }
     el.innerHTML = h;
+    var cn = $("cnav"), bt = document.createElement("button");
+    bt.id = "cnavBtn"; bt.type = "button"; bt.className = "cn-menu-btn"; bt.textContent = "☰ " + APPS[CUR].n + " ▾";
+    bt.onclick = function (ev) { ev.stopPropagation(); cn.classList.toggle("open"); };
+    cn.insertBefore(bt, cn.firstChild); /* 다른 앱처럼 맨 왼쪽 */
+    document.addEventListener("click", function () { cn.classList.remove("open"); });
     var act = el.querySelector(".active");
     if (act) el.scrollLeft = Math.max(0, act.offsetLeft - el.offsetLeft - (el.clientWidth - act.offsetWidth) / 2);
   })();
