@@ -118,7 +118,7 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
       if(s.chartNo)p.set('p_no',s.chartNo);if(s.ptName)p.set('p_name',s.ptName);
       if(s.surgName)p.set('s_name',s.surgName);if(s.diagnosis)p.set('s_diagnosis',s.diagnosis);
       if(s.surgDate)p.set('s_date',s.surgDate);
-      window.location.href=APPS[4].u+(p.toString()?'?'+p.toString():'');return;
+      window.open(APPS[4].u+(p.toString()?'?'+p.toString():''),'_blank');return;
     }
     if(idx===2&&(s.ptName||s.chartNo)){
       try{localStorage.setItem('bg_pending_plan',JSON.stringify({name:s.ptName||'',chartNo:s.chartNo||'',setName:s.surgName||'',diagnosis:s.diagnosis||''}));}catch(e){}
@@ -126,7 +126,7 @@ textarea.md{width:100%;min-height:240px;border:1.5px solid #cdd5df;border-radius
     if((idx===3||idx===0)&&(s.ptName||s.chartNo)){
       try{localStorage.setItem('bg_pending_claim',JSON.stringify({patientName:s.ptName||'',patient:s.chartNo||'',surgName:s.surgName||'',diagnosis:s.diagnosis||'',dob:s.dob||''}));}catch(e){}
     }
-    window.location.href=APPS[idx].u;
+    window.open(APPS[idx].u,'_blank');
   }
   window.__cnavGo=goTo;
   function renderNav(){

@@ -399,7 +399,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       if (i > 0) h += '<span class="cn-sep">›</span>';
       h += (i === CUR)
         ? '<span class="cn-step active">' + APPS[i].e + " " + APPS[i].n + "</span>"
-        : '<a class="cn-step" href="' + encodeURI(APPS[i].u) + '">' + APPS[i].e + " " + APPS[i].n + "</a>";
+        : '<a class="cn-step" target="_blank" rel="opener" href="' + encodeURI(APPS[i].u) + '">' + APPS[i].e + " " + APPS[i].n + "</a>";
     }
     el.innerHTML = h;
     var cn = $("cnav"), bt = document.createElement("button");

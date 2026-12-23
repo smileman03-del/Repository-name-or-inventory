@@ -369,7 +369,7 @@
     {n:'척추신경치료동의서',e:'🦴',u:'척추신경치료동의서.html'}
   ];
   var CUR=5;
-  window.__cnavGo=function(i){if(i!==CUR)window.location.href=APPS[i].u;};
+  window.__cnavGo=function(i){if(i!==CUR)window.open(APPS[i].u,'_blank');};
   var el=document.getElementById('cnavSteps');if(!el)return;
   var html='';
   for(var i=0;i<APPS.length;i++){
