@@ -674,9 +674,14 @@ body.cap [data-cb].on .cb::after{border-color:#000}
   }
   var remoteNote = "";
   function showList(skipRemote) {
-    var local = allRecs(), seen = {};
-    local.forEach(function (d) { seen[d._key] = 1; });
-    listRecs = local.concat(remoteRecs.filter(function (d) { return !seen[d._key]; }));
+    /* 같은 기록이 이 기기와 구글시트에 모두 있으면 나중에 저장한 것을 보여 준다 (태블릿에서 서명한 경우 등) */
+    var byKey = {};
+    allRecs().forEach(function (d) { byKey[d._key] = d; });
+    remoteRecs.forEach(function (d) {
+      var mine = byKey[d._key];
+      if (!mine || Date.parse(d.savedAt) > (Date.parse(mine.savedAt) || 0)) byKey[d._key] = d;
+    });
+    listRecs = Object.keys(byKey).map(function (k) { return byKey[k]; });
     listRecs.sort(function (a, b) { return (b.savedAt || "").localeCompare(a.savedAt || ""); });
     var h = "<h3>📋 저장된 동의서 (" + listRecs.length + "건)</h3>";
     if (remoteNote) h += '<div class="empty" style="padding:4px 0">' + esc(remoteNote) + "</div>";
