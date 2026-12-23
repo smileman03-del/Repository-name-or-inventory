@@ -1603,9 +1603,34 @@ sbSelectRegion('full', false);
     var key = REC_PREFIX + (d.chartNo || d.ptName) + '_' + (d.dY||'') + (d.dM ? ('0'+d.dM).slice(-2) : '') + (d.dD ? ('0'+d.dD).slice(-2) : '');
     var existing = null;
     try { existing = localStorage.getItem(key); } catch(e) {}
-    if (existing && !confirm('같은 차트번호와 날짜의 저장 기록이 있습니다. 덮어쓸까요?')) return;
+    function go(sheetHasSig) {
+      var old = null; try { old = JSON.parse(existing); } catch(e) {}
+      if (!hasSig(d) && (sheetHasSig || hasSig(old))) { if (!confirm('이 동의서에는 이미 서명이 저장되어 있습니다.\n지금 화면에는 서명이 없어, 저장하면 서명이 지워집니다.\n\n(저장목록에서 먼저 불러오는 것이 안전합니다)\n\n그래도 덮어쓸까요?')) { msg('저장하지 않았습니다.'); return; } }
+      else if (existing && !confirm('같은 차트번호와 날짜의 저장 기록이 있습니다. 덮어쓸까요?')) return;
+      storeRecord(d, key);
+    }
+    if (hasSig(d)) { go(false); return; }
+    /* 서명 없이 저장할 때는 다른 기기(태블릿)에서 서명한 기록이 있는지 먼저 확인 */
+    msg('저장 전 확인 중...');
+    ppCallGas('listConsentRecords').then(function (r) {
+      go(((r && r.records) || []).some(function (x) { return x._key === key && hasSig(x); }));
+    }).catch(function () { go(false); });
+  }
+
+  function hasSig(x) { return !!(x && x.sig && (x.sig.patient || x.sig.guardian)); }
+  /* 구글시트에 아직 못 올린 기록의 key 목록 */
+  var PEND_KEY = 'consent_unsynced_keys';
+  function pendList() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]'); } catch(e) { return []; } }
+  function pendSet(key, on) {
+    var a = pendList().filter(function (k) { return k !== key; });
+    if (on) a.push(key);
+    try { localStorage.setItem(PEND_KEY, JSON.stringify(a)); } catch(e) {}
+  }
+
+  function storeRecord(d, key) {
     try {
       localStorage.setItem(key, JSON.stringify(d));
+      pendSet(key, true);
       updateStorageBadge();
       if (window.HC) HC.sync.ok();
       msg('저장했습니다 (' + (d.ptName || d.chartNo) + ')');
@@ -1617,6 +1642,7 @@ sbSelectRegion('full', false);
       if (window.HC) HC.sync.pending();
       return ppCallGas('saveConsentRecord', {key: key, data: d}).then(function (r) {
         if (r && r.ok === false) throw new Error(r.msg || '서버 오류');
+        pendSet(key, false);
         if (window.HC) HC.sync.ok();
       }).catch(function (e) {
         if (e === 'no-url') { if (window.HC) HC.sync.ok(); return; }
@@ -1648,6 +1674,7 @@ sbSelectRegion('full', false);
     var snap = null;
     try { snap = localStorage.getItem(key); } catch(e) {}
     try { localStorage.removeItem(key); } catch(e) {}
+    pendSet(key, false);
     updateStorageBadge();
     showSavedList();
     /* 구글시트에서도 삭제 (백그라운드) */
@@ -1733,13 +1760,21 @@ sbSelectRegion('full', false);
     /* 구글시트에서 목록 불러오기 */
     ppCallGas('listConsentRecords').then(function(r) {
       if (r && r.ok && Array.isArray(r.records)) {
-        /* GAS 레코드를 로컬스토리지에도 캐시 (오프라인 대비) */
+        /* 시트 내용을 이 기기에 보관하되, 이 기기에서 더 나중에 저장한 기록은 덮어쓰지 않는다 */
+        var byKey = {};
         r.records.forEach(function(d) {
           if (!d._key) return;
+          var mine = null; try { mine = JSON.parse(localStorage.getItem(d._key)); } catch(e) {}
+          if (mine && Date.parse(mine.savedAt) > (Date.parse(d.savedAt) || 0)) { mine._key = d._key; byKey[d._key] = mine; return; }
+          byKey[d._key] = d;
           try { localStorage.setItem(d._key, JSON.stringify(d)); } catch(e) {}
         });
+        /* 시트 저장에 실패해 이 기기에만 있는 기록도 목록에 남긴다 */
+        var pend = pendList();
+        getAllRecords().forEach(function(d) { if (!byKey[d._key] && pend.indexOf(d._key) >= 0) byKey[d._key] = d; });
         updateStorageBadge();
-        renderList(r.records);
+        renderList(Object.keys(byKey).map(function(k) { return byKey[k]; })
+          .sort(function(x, y) { return String(y.savedAt || '').localeCompare(String(x.savedAt || '')); }));
       } else {
         /* GAS 연결 실패 시 로컬스토리지 목록 표시 */
         renderList(getAllRecords());

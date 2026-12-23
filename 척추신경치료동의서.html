@@ -647,7 +647,20 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     var key = REC_PREFIX + (d.chartNo.trim() || d.ptName.trim()) + "_" + d.dY + two(d.dM) + two(d.dD);
     var exists = null;
     try { exists = localStorage.getItem(key); } catch (e) {}
-    if (exists && !confirm("같은 차트번호와 날짜로 저장된 동의서가 있습니다. 덮어쓸까요?")) return;
+    function go(sheetHasSig) {
+      if (!hasSig(d) && (sheetHasSig || hasSig(parse(exists)))) { if (!confirm("이 동의서에는 이미 서명이 저장되어 있습니다.\n지금 화면에는 서명이 없어, 저장하면 서명이 지워집니다.\n\n(저장목록에서 먼저 불러오는 것이 안전합니다)\n\n그래도 덮어쓸까요?")) { msg("저장하지 않았습니다."); return; } }
+      else if (exists && !confirm("같은 차트번호와 날짜로 저장된 동의서가 있습니다. 덮어쓸까요?")) return;
+      store(d, key);
+    }
+    if (hasSig(d) || !SHEET_URL) { go(false); return; }
+    /* 서명 없이 저장할 때는 다른 기기(태블릿)에서 서명한 기록이 있는지 먼저 확인 */
+    msg("저장 전 확인 중...");
+    remote("list").then(function (j) { go((j.items || []).some(function (x) { return x.key === key && hasSig(x); })); },
+      function () { go(false); });
+  };
+  function hasSig(x) { return !!(x && x.sig && (x.sig.patient || x.sig.guardian)); }
+  function parse(t) { try { return JSON.parse(t); } catch (e) { return null; } }
+  function store(d, key) {
     var nm = d.ptName || d.chartNo, localOk = true;
     try { localStorage.setItem(key, JSON.stringify(d)); }
     catch (e) { localOk = false; }
@@ -659,7 +672,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     function push() { return remote("put", { key: key, rec: d }); }
     syncTrack(push(), push).then(function () { msg("저장했습니다 (" + nm + ") · 구글시트에도 저장됨"); },
       function () { msg(localOk ? "이 기기에는 저장했지만 구글시트 저장에 실패했습니다. 인터넷 연결을 확인하고 다시 저장해 주세요." : "저장 실패: 기기 저장 공간도 부족하고 구글시트 저장도 실패했습니다."); });
-  };
+  }
   var listRecs = [], remoteRecs = [];
   function allRecs() {
     var r = [];
