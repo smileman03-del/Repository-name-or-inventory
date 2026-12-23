@@ -121,6 +121,9 @@ input.f:focus{background:#eef6ff}
 #modal .row .btn{flex:1}
 
 /* 저장목록 */
+.sgbadge{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:100px;font-size:13px;font-weight:700;white-space:nowrap;vertical-align:1px;}
+.sgbadge.ok{background:#e6f4ec;color:#1f7a45;border:1px solid #2e9e5b;}
+.sgbadge.no{background:#fff1de;color:#9a5300;border:1px solid #e08a2b;}
 #listModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;z-index:10000;padding:60px 12px 12px}
 #listModal.show{display:flex}
 #listModal .box{background:#fff;border-radius:14px;padding:18px;width:min(620px,100%);max-height:calc(100vh - 80px);overflow-y:auto}
@@ -625,10 +628,11 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     if (remoteNote) h += '<div class="empty" style="padding:4px 0">' + esc(remoteNote) + "</div>";
     if (!listRecs.length) h += '<div class="empty">저장된 동의서가 없습니다.</div>';
     listRecs.forEach(function (d, i) {
-      var signed = d.sig && (d.sig.patient || d.sig.guardian) ? " · 서명 있음" : "";
+      var signed = d.sig && (d.sig.patient || d.sig.guardian)
+        ? '<span class="sgbadge ok">✅ 서명 완료</span>' : '<span class="sgbadge no">⚠ 서명 없음</span>';
       var when = ""; try { when = new Date(d.savedAt).toLocaleString("ko-KR"); } catch (e) {}
-      h += '<div class="rec"><div class="info"><b>' + esc(d.ptName || "(이름 없음)") + "</b> " + esc(d.chartNo ? "· 차트 " + d.chartNo : "") +
-        "<br><small>시술일 " + esc(d.opDate || "") + " · 저장 " + esc(when) + signed + (d._remote ? " · ☁ 구글시트" : "") + "</small></div>" +
+      h += '<div class="rec"><div class="info"><b>' + esc(d.ptName || "(이름 없음)") + "</b> " + esc(d.chartNo ? "· 차트 " + d.chartNo : "") + " " + signed +
+        "<br><small>시술일 " + esc(d.opDate || "") + " · 저장 " + esc(when) + (d._remote ? " · ☁ 구글시트" : "") + "</small></div>" +
         '<button class="btn p" type="button" data-load="' + i + '">불러오기</button>' +
         '<button class="btn del" type="button" data-del="' + i + '">삭제</button></div>';
     });
