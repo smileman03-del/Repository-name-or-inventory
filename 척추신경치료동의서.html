@@ -676,6 +676,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
 
   /* ---------- PDF 저장 ---------- */
   function safeName(s) { return String(s || "").replace(/[\\/:*?"<>|]/g, "").trim(); }
+  var skipAsk = false;
   $("btnPdf").onclick = function () {
     if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) { msg("PDF 만드는 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."); return; }
     var miss = [];
@@ -689,8 +690,23 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       }
     });
     if (noAmt.length) miss.push("금액이 비어 있는 선택 항목(" + noAmt.join(", ") + ")");
-    if (miss.length && !confirm("아직 비어 있는 항목: " + miss.join(", ") + "\n\n그대로 PDF를 저장할까요?")) return;
-    var btn = $("btnPdf"), old = btn.textContent; btn.disabled = true; btn.textContent = "PDF 만드는 중...";
+    if (miss.length && !skipAsk && !confirm("아직 비어 있는 항목: " + miss.join(", ") + "\n\n그대로 PDF를 저장할까요?")) return;
+    skipAsk = false;
+    var btn = $("btnPdf"), old = btn.textContent; btn.disabled = true;
+    var d = $("dY").value + two($("dM").value) + two($("dD").value);
+    var fn = (safeName($("ptName").value) || "환자") + "_척추신경치료동의서_" + d + ".pdf";
+    /* 저장 위치 창은 버튼을 누른 직후에 열어야 브라우저가 허용합니다 (PDF를 만든 뒤에 열면 차단됨) */
+    var pick = window.showSaveFilePicker
+      ? window.showSaveFilePicker({ suggestedName: fn, id: "spine-pdf", startIn: "documents", types: [{ description: "PDF 파일", accept: { "application/pdf": [".pdf"] } }] })
+      : Promise.resolve(null);
+    pick.then(make, function (e) {
+      btn.disabled = false;
+      if (e && e.name === "AbortError") return; /* 사용자가 취소 */
+      if (e && e.name === "SecurityError") { skipAsk = true; msg("저장 위치를 고르려면 'PDF 저장' 버튼을 한 번 더 눌러 주세요."); return; }
+      btn.disabled = true; make(null);
+    });
+    function make(handle) {
+    btn.textContent = "PDF 만드는 중...";
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     window.scrollTo(0, 0); document.body.classList.add("cap");
     var phEls = Array.prototype.slice.call(document.querySelectorAll("input[placeholder]"));
@@ -702,15 +718,12 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       document.body.classList.remove("cap"); btn.disabled = false; btn.textContent = old;
       phEls.forEach(function (el) { el.setAttribute("placeholder", el.getAttribute("data-ph")); el.removeAttribute("data-ph"); });
       if (err) { msg("PDF 만들기 실패: " + (err.message || err)); return; }
-      var d = $("dY").value + two($("dM").value) + two($("dD").value);
-      var fn = (safeName($("ptName").value) || "환자") + "_척추신경치료동의서_" + d + ".pdf";
-      function plain() { pdf.save(fn); msg("PDF 파일을 내려받았습니다: " + fn); }
-      if (window.showSaveFilePicker) {
-        window.showSaveFilePicker({ suggestedName: fn, types: [{ description: "PDF 파일", accept: { "application/pdf": [".pdf"] } }] })
-          .then(function (h) { return h.createWritable().then(function (w) { return w.write(pdf.output("arraybuffer")).then(function () { return w.close(); }); }); })
-          .then(function () { msg("PDF 파일을 저장했습니다: " + fn); })
-          .catch(function (e) { if (e && e.name === "AbortError") return; plain(); });
-      } else { plain(); }
+      function plain(why) { pdf.save(fn); msg(why + " 다운로드 폴더에 저장했습니다: " + fn); }
+      if (!handle) { plain("이 브라우저에서는 저장 위치를 고를 수 없어"); return; }
+      handle.createWritable()
+        .then(function (w) { return w.write(pdf.output("arraybuffer")).then(function () { return w.close(); }); })
+        .then(function () { msg("PDF 파일을 저장했습니다: " + handle.name); })
+        .catch(function () { plain("고른 위치에 저장하지 못해"); });
     }
     function next() {
       if (i >= pages.length) { finish(); return; }
@@ -721,6 +734,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       }).catch(finish);
     }
     setTimeout(next, 60);
+    }
   };
 
   /* ---------- 시작 ---------- */
