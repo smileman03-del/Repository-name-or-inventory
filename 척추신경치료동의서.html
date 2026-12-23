@@ -262,17 +262,24 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     </tr>
 </table>
 
-  <div class="sec">2. 환자 상태 확인 <small>(해당되면 체크)</small></div>
+  <div class="sec">2. 환자 상태 확인 <small>(해당 없음 X / 해당 있음 O)</small></div>
   <table class="t-outer" id="cond">
-    <tr><td style="padding:0">
-      <div class="cbrow" style="padding:1mm 2mm">
-        <div class="cbl" data-cb="s1" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">항응고제·항혈소판제 복용</span></div>
-        <div class="cbl" data-cb="s2" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">당뇨병</span></div>
-        <div class="cbl" data-cb="s3" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">약물·조영제 알레르기</span></div>
-        <div class="cbl" data-cb="s4" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">임신 가능성</span></div>
-        <div class="cbl" data-cb="s5" role="checkbox" aria-checked="false"><span class="cb"></span><span class="tx">시술 부위 감염·발열</span></div>
-      </div>
-    </td></tr>
+    <colgroup><col style="width:31%"><col style="width:19%"><col style="width:31%"><col style="width:19%"></colgroup>
+    <tr>
+      <td class="qlbl">항응고제·항혈소판제(아스피린, 와파린 등) 복용</td><td><div class="ox" data-k="c1"><button type="button" class="o" data-v="O" aria-label="항응고제 복용 O">O</button><button type="button" class="x" data-v="X" aria-label="항응고제 복용 X">X</button><span class="res"></span></div></td>
+      <td class="qlbl">약물·조영제·마취제 알레르기</td><td><div class="ox" data-k="c2"><button type="button" class="o" data-v="O" aria-label="알레르기 O">O</button><button type="button" class="x" data-v="X" aria-label="알레르기 X">X</button><span class="res"></span></div></td>
+    </tr>
+    <tr>
+      <td class="qlbl">당뇨병</td><td><div class="ox" data-k="c3"><button type="button" class="o" data-v="O" aria-label="당뇨병 O">O</button><button type="button" class="x" data-v="X" aria-label="당뇨병 X">X</button><span class="res"></span></div></td>
+      <td class="qlbl">고혈압·심장질환</td><td><div class="ox" data-k="c4"><button type="button" class="o" data-v="O" aria-label="고혈압 심장질환 O">O</button><button type="button" class="x" data-v="X" aria-label="고혈압 심장질환 X">X</button><span class="res"></span></div></td>
+    </tr>
+    <tr>
+      <td class="qlbl">임신 또는 임신 가능성</td><td><div class="ox" data-k="c5"><button type="button" class="o" data-v="O" aria-label="임신 O">O</button><button type="button" class="x" data-v="X" aria-label="임신 X">X</button><span class="res"></span></div></td>
+      <td class="qlbl">시술 부위 감염 또는 발열</td><td><div class="ox" data-k="c6"><button type="button" class="o" data-v="O" aria-label="감염 발열 O">O</button><button type="button" class="x" data-v="X" aria-label="감염 발열 X">X</button><span class="res"></span></div></td>
+    </tr>
+    <tr>
+      <th class="lbl" style="font-size:10pt">기타 특이사항</th><td class="val" colspan="3"><input class="f" id="condEtc" placeholder="기타 특이사항" autocomplete="off"></td>
+    </tr>
   </table>
 
   <div class="sec">3. 비급여 치료재료·약제 <small>(사용하는 항목에 체크, 금액은 수정 가능)</small></div>
@@ -428,6 +435,10 @@ body.cap [data-cb].on .cb::after{border-color:#000}
 
   /* ---------- 체크박스 · O/X ---------- */
   function setCb(el, on) { el.classList.toggle("on", !!on); el.setAttribute("aria-checked", on ? "true" : "false"); }
+  function setOx(box, v) {
+    box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); });
+    box.querySelector(".res").textContent = v;
+  }
   document.addEventListener("click", function (e) {
     var ox = e.target.closest(".ox button");
     if (ox) {
@@ -582,6 +593,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     $("docName").value = DOC_DEFAULT;
     document.querySelectorAll(".amt").forEach(function (i) { i.value = i.getAttribute("data-def") || ""; });
     document.querySelectorAll("[data-cb]").forEach(function (c) { setCb(c, false); });
+    document.querySelectorAll("#cond .ox").forEach(function (b) { setOx(b, ""); });
     state.sig = { patient: "", guardian: "", doctor: "" }; renderSigs();
     dobFill(""); setToday(); mirror(); calc();
   }
@@ -605,7 +617,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     if (window.HC && HC.sync) { HC.sync.pending(); p.then(function () { HC.sync.ok(); }, function () { HC.sync.fail(retry); }); }
     return p;
   }
-  var FIELDS = ["ptName", "ptDob", "chartNo", "opDate", "diagnosis", "level", "docName", "guName", "relation", "dY", "dM", "dD"];
+  var FIELDS = ["ptName", "ptDob", "chartNo", "opDate", "diagnosis", "level", "condEtc", "docName", "guName", "relation", "dY", "dM", "dD"];
   function collect() {
     var d = { savedAt: new Date().toISOString(), cb: [], rows: {}, sig: {} };
     FIELDS.forEach(function (id) { d[id] = $(id).value; });
@@ -614,6 +626,8 @@ body.cap [data-cb].on .cb::after{border-color:#000}
       var k = tr.querySelector("[data-cb]").getAttribute("data-cb");
       d.rows[k] = { amt: tr.querySelector(".amt").value, nm: tr.querySelector(".nmi") ? tr.querySelector(".nmi").value : "", sp: tr.querySelector(".spi") ? tr.querySelector(".spi").value : "" };
     });
+    d.cond = {};
+    document.querySelectorAll("#cond .ox").forEach(function (b) { d.cond[b.getAttribute("data-k")] = b.querySelector(".res").textContent; });
     d.sig = { patient: state.sig.patient, guardian: state.sig.guardian, doctor: state.sig.doctor === SIG_JIN ? "" : state.sig.doctor };
     return d;
   }
@@ -630,6 +644,12 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     FIELDS.forEach(function (id) { if (d[id] !== undefined && d[id] !== null) $(id).value = d[id]; });
     dobFill(d.ptDob ? isoDob(d.ptDob) : "");
     (d.cb || []).forEach(function (k) { var c = document.querySelector('[data-cb="' + k + '"]'); if (c) setCb(c, true); });
+    /* 체크칸 방식일 때 저장한 기록(s1~s5)은 해당 항목을 O로 옮김 */
+    var oldKey = { c1: "s1", c2: "s3", c3: "s2", c5: "s4", c6: "s5" };
+    document.querySelectorAll("#cond .ox").forEach(function (b) {
+      var k = b.getAttribute("data-k");
+      setOx(b, (d.cond && d.cond[k]) || ((d.cb || []).indexOf(oldKey[k]) >= 0 ? "O" : ""));
+    });
     document.querySelectorAll("#mat tr.m").forEach(function (tr) {
       var k = tr.querySelector("[data-cb]").getAttribute("data-cb"), r = d.rows && d.rows[k];
       if (!r) return;
