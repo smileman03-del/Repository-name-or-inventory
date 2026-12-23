@@ -54,10 +54,19 @@ td,th{border:1px solid #888;padding:0;font-weight:400;vertical-align:middle}
 /* 입력칸 */
 input.f{width:100%;border:0;background:transparent;font:inherit;font-size:10.5pt;padding:4px 4px;outline:none;color:#0b3d91}
 input.f:focus{background:#eef6ff}
-.dob{display:flex;align-items:center;gap:2px;white-space:nowrap}
-.dob input.f.dobp{width:3.2em;min-height:36px;text-align:center;border-bottom:1px solid #aaa}
-.dob input.f.dobp.y{width:4.4em}
-.dob.bad input.f.dobp{border-bottom:2px solid #c0392b;background:#fdecea}
+#dobBtn{display:block;width:100%;min-height:36px;border:0;background:transparent;font:inherit;font-size:10.5pt;text-align:left;padding:4px;color:#0b3d91;cursor:pointer}
+#dobBtn.empty{color:#999}
+body.cap #dobBtn{color:#000}
+body.cap #dobBtn.empty{visibility:hidden}
+#dobModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10000;padding:10px}
+#dobModal.on{display:flex}
+#dobBox{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:440px;max-height:calc(100vh - 20px);overflow-y:auto;font-family:sans-serif}
+#dobBox button{min-height:48px;border:1px solid #c9d0d8;border-radius:8px;background:#fff;font:600 18px sans-serif;color:#222;cursor:pointer;touch-action:manipulation}
+#dobBox button.on{background:#0b3d91;border-color:#0b3d91;color:#fff}
+#dobBox button:disabled{opacity:.3}
+#dobTabs{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-bottom:12px}
+#dobGrid{display:grid;gap:6px;min-height:318px;align-content:start}
+#dobFoot{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px;margin-top:12px}
 .ph{color:#999}
 
 /* 체크박스 */
@@ -176,6 +185,13 @@ body.cap [data-cb].on .cb::after{border-color:#000}
 }
 @media screen and (max-width:230mm){#wrap{padding-left:0}.page{margin-left:8px;margin-right:auto}}
 </style>
+<div id="dobModal" class="noprint" role="dialog" aria-label="생년월일 선택">
+  <div id="dobBox">
+    <div id="dobTabs"><button type="button" data-step="y"></button><button type="button" data-step="m"></button><button type="button" data-step="d"></button></div>
+    <div id="dobGrid"></div>
+    <div id="dobFoot"><button type="button" id="dobClear">지우기</button><button type="button" id="dobCancel">닫기</button><button type="button" id="dobOk">확인</button></div>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="hospital-common.js?v=20261216a"></script><script>if(window.HC)HC.requireStaff();</script>
@@ -208,7 +224,7 @@ body.cap [data-cb].on .cb::after{border-color:#000}
     <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
     <tr>
       <th class="lbl">환자명</th><td class="val"><input class="f" id="ptName" placeholder="환자명" autocomplete="off"></td>
-      <th class="lbl">생년월일</th><td class="val"><span class="dob"><input class="f" id="ptDob" type="hidden"><input class="f dobp y" id="dobY" inputmode="numeric" maxlength="4" placeholder="1974" aria-label="태어난 해" autocomplete="off">년<input class="f dobp" id="dobM" inputmode="numeric" maxlength="2" placeholder="8" aria-label="태어난 달" autocomplete="off">월<input class="f dobp" id="dobD" inputmode="numeric" maxlength="2" placeholder="9" aria-label="태어난 날" autocomplete="off">일</span></td>
+      <th class="lbl">생년월일</th><td class="val"><input id="ptDob" type="hidden"><button type="button" id="dobBtn" class="empty" aria-haspopup="dialog">눌러서 선택</button></td>
     </tr>
     <tr>
       <th class="lbl">차트번호</th><td class="val"><input class="f" id="chartNo" placeholder="차트번호" autocomplete="off"></td>
@@ -473,45 +489,77 @@ body.cap [data-cb].on .cb::after{border-color:#000}
   }
   ["ptName", "chartNo", "docName"].forEach(function (id) { $(id).addEventListener("input", mirror); });
 
-  /* ---------- 생년월일 (년·월·일 따로) ---------- */
-  var DOB = ["dobY", "dobM", "dobD"];
-  function dobTyped() { return DOB.some(function (id) { return $(id).value !== ""; }); }
-  /* 세 칸이 올바른 날짜일 때만 ptDob(YYYY-MM-DD)에 값을 넣는다 */
-  function dobSync() {
-    var y = $("dobY").value, m = +$("dobM").value, d = +$("dobD").value;
-    var dt = new Date(+y, m - 1, d);
-    var ok = y.length === 4 && +y >= 1900 && dt.getMonth() === m - 1 && dt.getDate() === d && dt <= new Date();
-    $("ptDob").value = ok ? y + "-" + two(m) + "-" + two(d) : "";
-    return ok;
-  }
-  function dobMark() {
-    var bad = dobTyped() && !dobSync() && DOB.every(function (id) { return $(id).value !== ""; });
-    $("dobY").parentNode.classList.toggle("bad", bad);
-    return bad;
-  }
+  /* ---------- 생년월일 (누르면 년·월·일을 버튼으로 선택) ---------- */
+  var pick = { y: 0, m: 0, d: 0, decade: 0, step: "y" };
   function dobFill(iso) {
-    var p = iso ? iso.split("-") : ["", "", ""];
+    var p = (iso || "").split("-"), b = $("dobBtn");
     $("ptDob").value = iso || "";
-    $("dobY").value = p[0]; $("dobM").value = p[1] ? String(+p[1]) : ""; $("dobD").value = p[2] ? String(+p[2]) : "";
-    dobMark();
+    b.textContent = iso ? p[0] + "년 " + +p[1] + "월 " + +p[2] + "일" : "눌러서 선택";
+    b.classList.toggle("empty", !iso);
   }
-  DOB.forEach(function (id, i) {
-    var el = $(id);
-    el.addEventListener("focus", function () { el.select(); });
-    el.addEventListener("mouseup", function (e) { e.preventDefault(); });   // 누르면 그 칸 전체가 선택돼 바로 다시 입력
-    el.addEventListener("input", function () {
-      el.value = el.value.replace(/\D/g, "");
-      dobSync();
-      $("dobY").parentNode.classList.remove("bad");
-      /* 다 입력되면 다음 칸으로 */
-      var full = i === 0 ? el.value.length === 4 : el.value.length === 2 || +el.value > (i === 1 ? 1 : 3);
-      if (full && i < 2 && !$(DOB[i + 1]).value) $(DOB[i + 1]).focus();
+  function dobCell(text, on, off, fn) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.disabled = off;
+    if (on) b.className = "on";
+    b.onclick = fn;
+    $("dobGrid").appendChild(b);
+  }
+  function dobDraw() {
+    var now = new Date(), ty = now.getFullYear(), tm = now.getMonth() + 1, g = $("dobGrid"), i;
+    document.querySelectorAll("#dobTabs button").forEach(function (b) {
+      var k = b.getAttribute("data-step");
+      b.textContent = (pick[k] || "--") + { y: "년", m: "월", d: "일" }[k];
+      b.className = k === pick.step ? "on" : "";
     });
-    el.addEventListener("blur", function () {
-      if (i === 0 && el.value.length === 2) el.value = (+el.value <= new Date().getFullYear() % 100 ? "20" : "19") + el.value;
-      dobSync(); dobMark();
-    });
+    g.innerHTML = "";
+    g.style.gridTemplateColumns = "repeat(" + (pick.step === "d" ? 7 : pick.step === "m" ? 3 : 4) + ",1fr)";
+    if (pick.step === "y" && !pick.decade) {
+      for (i = 1920; i <= ty; i += 10) (function (v) {
+        dobCell(v + "년대", false, false, function () { pick.decade = v; dobDraw(); });
+      })(i);
+    } else if (pick.step === "y") {
+      for (i = pick.decade; i < pick.decade + 10; i++) (function (v) {
+        dobCell(v, v === pick.y, v > ty, function () { dobChoose("y", v); });
+      })(i);
+      dobCell("◀ 연대", false, false, function () { pick.decade = 0; dobDraw(); });
+    } else if (pick.step === "m") {
+      for (i = 1; i <= 12; i++) (function (v) {
+        dobCell(v + "월", v === pick.m, pick.y === ty && v > tm, function () { dobChoose("m", v); });
+      })(i);
+    } else {
+      var last = new Date(pick.y || 2000, pick.m || 1, 0).getDate();
+      for (i = 1; i <= last; i++) (function (v) {
+        dobCell(v, v === pick.d, pick.y === ty && pick.m === tm && v > now.getDate(), function () { dobChoose("d", v); });
+      })(i);
+    }
+    $("dobOk").disabled = !(pick.y && pick.m && pick.d);
+  }
+  /* 년·월을 바꿔서 없는 날짜(2월 30일, 미래)가 되면 그 값만 다시 고르게 한다 */
+  function dobChoose(k, v) {
+    var now = new Date();
+    pick[k] = v;
+    if (pick.y === now.getFullYear() && pick.m > now.getMonth() + 1) pick.m = 0;
+    if (pick.y && pick.m && pick.d && (pick.d > new Date(pick.y, pick.m, 0).getDate() || new Date(pick.y, pick.m - 1, pick.d) > now)) pick.d = 0;
+    if (k === "d" && pick.y && pick.m && pick.d) { dobDone(); return; }
+    pick.step = !pick.y ? "y" : !pick.m ? "m" : !pick.d ? "d" : pick.step;
+    dobDraw();
+  }
+  function dobClose() { $("dobModal").classList.remove("on"); }
+  function dobDone() { dobFill(pick.y + "-" + two(pick.m) + "-" + two(pick.d)); dobClose(); }
+  $("dobBtn").onclick = function () {
+    var p = $("ptDob").value.split("-");
+    pick = { y: +p[0] || 0, m: +p[1] || 0, d: +p[2] || 0, decade: 0, step: "y" };
+    if (pick.y) pick.decade = pick.y - pick.y % 10;
+    dobDraw();
+    $("dobModal").classList.add("on");
+  };
+  document.querySelectorAll("#dobTabs button").forEach(function (b) {
+    b.onclick = function () { pick.step = b.getAttribute("data-step"); dobDraw(); };
   });
+  $("dobOk").onclick = dobDone;
+  $("dobCancel").onclick = dobClose;
+  $("dobClear").onclick = function () { dobFill(""); dobClose(); };
+  $("dobModal").onclick = function (e) { if (e.target === this) dobClose(); };
 
   /* ---------- 날짜 ---------- */
   function two(n) { return ("0" + n).slice(-2); }
@@ -634,7 +682,6 @@ body.cap [data-cb].on .cb::after{border-color:#000}
   $("btnSave").onclick = function () {
     var d = collect();
     if (!d.ptName.trim() && !d.chartNo.trim()) { msg("환자명 또는 차트번호를 먼저 입력해 주세요."); return; }
-    if (dobTyped() && !dobSync()) { msg("생년월일을 확인해 주세요. 예: 1974년 8월 9일"); return; }
     var key = REC_PREFIX + (d.chartNo.trim() || d.ptName.trim()) + "_" + d.dY + two(d.dM) + two(d.dD);
     var exists = null;
     try { exists = localStorage.getItem(key); } catch (e) {}
