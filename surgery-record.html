@@ -253,6 +253,9 @@ button.action.danger:hover{background:#fadbd8}
 .note-fold .note-box{margin-bottom:8px}
 .topsave{position:sticky;top:calc(40px / var(--hcz,1));z-index:30;display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:6px 0;background:linear-gradient(var(--bg,#fff) 75%,transparent)}
 .topsave-hint{font-size:12px;color:var(--ink-soft)}
+.topsave{flex-wrap:wrap}
+#banner.show{position:sticky;top:calc(100px / var(--hcz,1));z-index:29}
+@media (max-width:640px){.topsave-hint{display:none}.topsave{gap:6px}.topsave button.action{padding:8px 10px;font-size:12.5px}#banner.show{top:calc(140px / var(--hcz,1))}}
 @media print{.topsave,.note-fold>summary{display:none!important}}
 </style>
 </head>
@@ -380,7 +383,7 @@ button.action.danger:hover{background:#fadbd8}
 
   <!-- ===== NEW RECORD PANEL ===== -->
   <div class="panel active" id="panel-new">
-    <div class="topsave"><span class="topsave-hint">입력 후 바로 저장할 수 있습니다</span><button type="button" class="action primary" id="saveBtnTop">저장하기</button></div>
+    <div class="topsave"><span class="topsave-hint">입력 후 바로 저장할 수 있습니다</span><button type="button" class="action primary" id="printBtn">인쇄</button><button type="button" class="action primary" id="pdfBtn">📄 PDF로 내보내기</button><button type="button" class="action primary" id="toAnesBtn" onclick="exportToAnesthesia()">💉 마취기록지로 내보내기</button><button type="button" class="action primary" id="saveBtnTop">저장하기</button></div>
     <div class="banner ok" id="banner">저장되었습니다. "저장된 기록 목록" 탭에서 확인할 수 있습니다.</div>
 
     <div class="card">
@@ -800,10 +803,6 @@ button.action.danger:hover{background:#fadbd8}
 
     <div class="actions">
       <button class="action danger" id="clearBtn">🗑 전체 지우기</button>
-      <button class="action secondary" id="printBtn">인쇄</button>
-      <button class="action secondary" id="pdfBtn">📄 PDF로 내보내기</button>
-      <!-- 마취기록지 내보내기 버튼 -->
-      <button class="action secondary" id="toAnesBtn" onclick="exportToAnesthesia()">💉 마취기록지로 내보내기</button>
       <button class="action primary" id="saveBtn">저장하기</button>
     </div>
   </div>
