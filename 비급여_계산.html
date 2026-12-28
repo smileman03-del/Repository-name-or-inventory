@@ -907,6 +907,7 @@ var actions = {
   },
   save: function () {
     S.msg = "기록 중...";
+    storeClaim();
     api("saveCase", { setName: S.title, patient: S.patient, patientName: S.patientName, surgDate: S.surgDate, dob: S.dob, surgName: surgNameVal(), diagnosis: S.diagnosis, staff: S.staff, lines: claimLines() })
       .then(function (d) { S.msg = "구글 시트에 " + d.saved + "행 기록됨."; render(); })
       .catch(function (e) { S.msg = "기록 실패: " + e; render(); });
@@ -920,6 +921,7 @@ var actions = {
   printonly: function () { printExplain(true);  return false; },
   pdfexport: function () { printExplain(false); return false; },
   sendToSurgery: function () {
+    if (!storeClaim()) { S.msg = "⚠️ 환자 이름이나 차트번호를 먼저 입력해 주세요. 연동하지 않았습니다."; return; }
     var data = {
       setName: S.title || "비급여 항목",
       patient: S.patient || "",
@@ -953,6 +955,26 @@ var actions = {
   },
 };
 
+/* 환자별 비급여 보관 (bg_claims): 다른 환자 항목이 기록지에 섞이지 않도록 환자마다 따로 저장 */
+function storeClaim() {
+  var no = String(S.patient || "").trim(), nm = String(S.patientName || "").replace(/\s/g, "");
+  if (!no && !nm) return false;
+  var data = {
+    setName: S.title || "비급여 항목", patient: no, patientName: S.patientName || "",
+    total: total(),
+    lines: claimLines().map(function (l) { return { code: l.code, name: l.name, qty: l.qty, amount: l.unit * l.qty, section: (item(l.code) || {}).s || "" }; }),
+    savedAt: new Date().toISOString()
+  };
+  try {
+    var all = JSON.parse(localStorage.getItem("bg_claims") || "[]").filter(function (c) {
+      var cno = String(c.patient || "").trim(), cnm = String(c.patientName || "").replace(/\s/g, "");
+      return !(no && cno ? no === cno : nm === cnm);
+    });
+    all.unshift(data);
+    localStorage.setItem("bg_claims", JSON.stringify(all.slice(0, 200)));
+    return true;
+  } catch (e) { return false; }
+}
 /* 관리자 PIN이 필요한 동작: 편집 모드·세트 수정/삭제/새로 만들기 */
 var ADMIN_ACTIONS = { pinchange: 1, edit: 1, editset: 1, delset: 1, newset: 1, saveset2: 1, delitem: 1 };
 document.addEventListener("click", function (ev) {

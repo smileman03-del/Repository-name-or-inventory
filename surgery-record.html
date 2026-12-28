@@ -1104,43 +1104,79 @@ const DEFAULT_SPECIAL_OPTS = {
   }
 
   // ── 비급여 계산기 연동: localStorage에서 데이터 읽어 입력 ──
+  function bgNorm(v){ return String(v || '').replace(/\s/g, ''); }
+  function bgVal(id){ var e = document.getElementById(id); return e ? bgNorm(e.value) : ''; }
+  // 차트번호가 양쪽에 있으면 번호가 같아야 하고, 이름이 양쪽에 있으면 이름도 같아야 함
+  function bgSame(c, no, nm){
+    var cno = bgNorm(c.patient), cnm = bgNorm(c.patientName);
+    if (no && cno && no !== cno) return false;
+    if (nm && cnm && nm !== cnm) return false;
+    return !!((no && cno) || (nm && cnm));
+  }
+  function bgBannerShow(html, ok){
+    var ban = document.getElementById('bgBanner');
+    ban.style.display = '';
+    ban.style.background = ok ? '#e8f5e9' : '#fff3e0';
+    ban.style.borderColor = ok ? '#43a047' : '#f57c00';
+    ban.style.color = ok ? '#2e7d32' : '#e65100';
+    ban.innerHTML = html;
+  }
+  function bgEsc(v){ return String(v || '').replace(/[&<>"]/g, function(ch){ return '&#' + ch.charCodeAt(0) + ';'; }); }
+  var bgOwner = null;   // 지금 화면의 비급여 내역이 누구 것인지
+  function bgClear(){
+    ['bg_setname','bg_memo'].forEach(function(id){ document.getElementById(id).value = ''; });
+    var s = document.getElementById('s_name');
+    if (s && bgOwner && s.value === bgOwner.filledName) s.value = '';
+    bgOwner = null;
+  }
+  // 환자가 바뀌었으면 이전 환자의 비급여 내역을 지움. 지웠으면 true
+  function bgCheckOwner(){
+    if (!bgOwner || bgSame(bgOwner, bgVal('p_no'), bgVal('p_name'))) return false;
+    bgClear();
+    bgBannerShow('⚠️ 환자가 바뀌어 이전 환자의 비급여 내역을 지웠습니다. 다시 불러와 주세요.', false);
+    return true;
+  }
+  ['p_no','p_name'].forEach(function(id){
+    var e = document.getElementById(id); if (e) e.addEventListener('change', bgCheckOwner);
+  });
+  document.addEventListener('click', function(ev){
+    if (ev.target.closest('#saveBtn,#saveBtnTop,#printBtn,#pdfBtn') && bgCheckOwner()) {
+      ev.stopPropagation(); ev.preventDefault();
+      alert('환자가 바뀌어 이전 환자의 비급여 내역을 지웠습니다. 확인 후 다시 눌러 주세요.');
+    }
+  }, true);
+
   window.loadBgData = function() {
     try {
-      var raw = localStorage.getItem('bg_pending_claim');
-      var ban = document.getElementById('bgBanner');
-      if (!raw) {
-        ban.style.display = '';
-        ban.style.background = '#fff3e0';
-        ban.style.borderColor = '#f57c00';
-        ban.style.color = '#e65100';
-        ban.innerHTML = '⚠️ 비급여 계산기에서 먼저 &quot;📋 수술기록지에 연동&quot; 버튼을 눌러주세요.';
+      var no = bgVal('p_no'), nm = bgVal('p_name');
+      if (!no && !nm) { bgBannerShow('⚠️ 환자 이름이나 차트번호를 먼저 입력해 주세요.', false); return; }
+      var all = JSON.parse(localStorage.getItem('bg_claims') || '[]');
+      var one = JSON.parse(localStorage.getItem('bg_pending_claim') || 'null');
+      if (one && one.lines) all.push(one);
+      var hits = all.filter(function(c){ return bgSame(c, no, nm); });
+      var charts = {};
+      hits.forEach(function(c){ if (bgNorm(c.patient)) charts[bgNorm(c.patient)] = 1; });
+      if (!no && Object.keys(charts).length > 1) {
+        bgClear(); bgBannerShow('⚠️ 같은 이름의 환자가 여러 명입니다. 차트번호를 입력해 주세요.', false); return;
+      }
+      hits.sort(function(a, b){ return String(b.savedAt).localeCompare(String(a.savedAt)); });
+      var d = hits[0];
+      if (!d) {
+        bgClear();
+        bgBannerShow('⚠️ 이 환자의 비급여 내역이 없습니다. 비급여 계산기에서 이 환자로 &quot;📋 수술기록지에 연동&quot;을 눌러주세요.', false);
         return;
       }
-      var d = JSON.parse(raw);
-      // 비급여 합계
-      // 세트명
-      var setnameEl = document.getElementById('bg_setname');
-      if (setnameEl) setnameEl.value = d.setName || '';
-      // 수술명이 비어있으면 세트명으로 자동 채우기
-      var sNameEl = document.getElementById('s_name');
-      if (sNameEl && !sNameEl.value && d.setName) sNameEl.value = d.setName;
-      // 세부 항목 → 메모
-      var lines = d.lines || [];
-      var memo = lines.map(function(l) {
+      bgClear();
+      document.getElementById('bg_setname').value = d.setName || '';
+      var sNameEl = document.getElementById('s_name'), filled = '';
+      if (sNameEl && !sNameEl.value && d.setName) { sNameEl.value = d.setName; filled = d.setName; }
+      document.getElementById('bg_memo').value = (d.lines || []).map(function(l) {
         var sec = l.section ? '[' + l.section + '] ' : '';
         return sec + l.name + ' × ' + l.qty + ' = ₩' + (l.amount || 0).toLocaleString('ko-KR');
       }).join('\n');
-      var memoEl = document.getElementById('bg_memo');
-      if (memoEl) memoEl.value = memo;
-      // 배너 표시
-      ban.style.display = '';
-      ban.style.background = '#e8f5e9';
-      ban.style.borderColor = '#43a047';
-      ban.style.color = '#2e7d32';
-      ban.innerHTML = '✅ 비급여 계산기에서 데이터를 불러왔습니다. &nbsp;|&nbsp; 세트: <b>' +
-        (d.setName || '-') + '</b> &nbsp;|&nbsp; 합계: <b>₩' +
-        (d.total || 0).toLocaleString('ko-KR') + '</b> &nbsp;|&nbsp; 저장일시: ' +
-        (d.savedAt || '').substring(0, 10);
+      bgOwner = { patient: d.patient || no, patientName: d.patientName || nm, filledName: filled };
+      bgBannerShow('✅ <b>' + bgEsc(d.patientName) + ' ' + bgEsc(d.patient) + '</b> 환자의 비급여 내역을 불러왔습니다. &nbsp;|&nbsp; 세트: <b>' +
+        bgEsc(d.setName || '-') + '</b> &nbsp;|&nbsp; 합계: <b>₩' + (d.total || 0).toLocaleString('ko-KR') + '</b>', true);
     } catch(e) {
       alert('비급여 불러오기 실패: ' + e);
     }
@@ -2246,6 +2282,7 @@ const DEFAULT_SPECIAL_OPTS = {
     }
   }
   function clearAll(){
+    document.getElementById('bg_setname').value=''; document.getElementById('bg_memo').value=''; bgOwner=null; document.getElementById('bgBanner').style.display='none';
     document.querySelectorAll('#panel-new input[type=text]:not(.spec), #panel-new input[type=date], #panel-new input[type=time]').forEach(i=>i.value='');
     document.getElementById('p_dept').value = '정형외과';
     document.getElementById('p_doctor').value = '김진일';
@@ -2377,8 +2414,9 @@ const DEFAULT_SPECIAL_OPTS = {
     document.getElementById('s_end').value = d.s_end||'';
     document.getElementById('s_name').value = (window.HC?HC.surgeryName(d.s_name):d.s_name)||'';
     document.getElementById('s_diagnosis').value = d.s_diagnosis||'';
-    if(d.bg_setname) document.getElementById('bg_setname').value = d.bg_setname;
-    if(d.bg_memo) document.getElementById('bg_memo').value = d.bg_memo;
+    document.getElementById('bg_setname').value = d.bg_setname || '';
+    document.getElementById('bg_memo').value = d.bg_memo || '';
+    bgOwner = (d.bg_setname || d.bg_memo) ? { patient: d.p_no || '', patientName: d.p_name || '' } : null;
     sType.value = (d.s_type==='CTR_LOCAL' ? 'CTR' : d.s_type)||'';
     autoCheckedIds.clear();
     document.getElementById('s_surgeon').value = d.s_surgeon||'김진일';
@@ -3299,18 +3337,13 @@ const DEFAULT_SPECIAL_OPTS = {
     spAddWireRow('kwire');
     spAddWireRow('multifix');
     spAddWireRow('steinman');
-    // 비급여 계산기에서 연동 데이터가 있으면 배너로 안내
+    // 다른 환자의 요약이 보이지 않도록 안내 문구만 표시
     try {
-      var raw = localStorage.getItem('bg_pending_claim');
-      if (raw) {
-        var d = JSON.parse(raw);
+      if (localStorage.getItem('bg_claims') || localStorage.getItem('bg_pending_claim')) {
         var ban = document.getElementById('bgBanner');
         if (ban) {
           ban.style.display = '';
-          ban.innerHTML = '📋 비급여 계산기에서 연동된 데이터가 있습니다. &nbsp;'
-            + '<b>아래 "비급여 계산기에서 불러오기" 버튼</b>을 누르면 자동 입력됩니다. &nbsp;|&nbsp; 세트: <b>'
-            + (d.setName || '-') + '</b> &nbsp;|&nbsp; 합계: <b>₩'
-            + (d.total || 0).toLocaleString('ko-KR') + '</b>';
+          ban.innerHTML = '📋 환자 이름·차트번호를 확인한 뒤 <b>"비급여 계산기에서 불러오기"</b>를 눌러주세요.';
         }
       }
     } catch(e) {}
