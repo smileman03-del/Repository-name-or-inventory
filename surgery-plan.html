@@ -44,6 +44,9 @@
   #monthPrint .mp-item.st-ing{border-color:#e08a2b;background:#fff1de;}
   #monthPrint .mp-item.st-em{border-color:#d9363e;background:#fde7ea;}
   #monthPrint .mp-dense .mp-item{margin-top:0.2mm;padding:0 0.6mm;line-height:1.1;}
+  #monthPrint.mp-week .mp-item{margin-top:1.2mm;padding:1mm 1.2mm;line-height:1.35;}
+  #monthPrint.mp-week .mp-dense .mp-item{margin-top:0.2mm;padding:0 0.6mm;line-height:1.1;}
+  #monthPrint .mp-none{text-align:center;color:#8A8F98;font-size:9pt;padding-top:8mm;}
   #monthPrint .mp-red{color:#c81e32;}
   #monthPrint .mp-blue{color:#1f5c99;}
   #monthPrint .mp-legend{display:flex;justify-content:space-between;font-size:7.5pt;color:#555;margin-top:1.5mm;}
@@ -634,6 +637,7 @@ function renderWeekView(){
         <div style="font-size:1.25rem;font-weight:800;min-width:190px;text-align:center;">${start.getFullYear()}년 ${label}</div>
         <button id="btnNextWeek" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#1F2430;width:52px;height:52px;border-radius:10px;font-size:1.6rem;font-weight:700;cursor:pointer;">›</button>
         <button id="btnTodayWeek" style="border:1px solid #E3E7ED;background:#FFFFFF;color:#6B7280;padding:10px 16px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;white-space:nowrap;">이번 주</button>
+        <button id="btnPrintWeek" style="border:1px solid #2f6fb0;background:#FFFFFF;color:#2f6fb0;min-height:44px;padding:10px 16px;border-radius:10px;font-size:1rem;font-weight:800;cursor:pointer;white-space:nowrap;">🖨 주간 인쇄</button>
       </div>
       <div style="background:#e8f0f8;border:1px solid #C9DAEA;border-radius:12px;padding:10px 18px;font-size:1rem;font-weight:700;color:#2f6fb0;">
         이번 주 수술 ${tot}건 <span style="font-size:0.78rem;font-weight:600;">(취소 제외)</span>&nbsp;&nbsp;·&nbsp;&nbsp;완료 ${done}건&nbsp;&nbsp;·&nbsp;&nbsp;취소 ${canc}건
@@ -688,15 +692,58 @@ function buildMonthPrint(){
   document.documentElement.appendChild(box);
   fitMonthPrint(box, weeks);
 }
+// ===== 주간 인쇄 (월간 달력과 같은 A4 가로 양식) =====
+function buildWeekPrint(){
+  const old = document.getElementById('monthPrint');
+  if (old) old.remove();
+  const map = byDateMap();
+  const start = fromISO(state.weekStart);
+  let total = 0, done = 0, canc = 0, heads = '', cells = '', end = start;
+  for (let i=0;i<7;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i); end = d;
+    const ds = toISO(d);
+    const recs = (map[ds]||[]).slice().sort((a,b)=>timeToMinutes(a.time)-timeToMinutes(b.time));
+    const active = recs.filter(r => r.status !== '취소');
+    total += active.length; canc += recs.length - active.length; done += recs.filter(r => r.status === '완료').length;
+    const red = d.getDay()===0 || KR_HOLIDAYS.has(ds);
+    heads += `<div class="mp-wd${red?' mp-sun':(d.getDay()===6?' mp-sat':'')}">${d.getMonth()+1}/${d.getDate()} (${WEEKDAY_LABELS[d.getDay()]})${active.length?' · '+active.length+'건':''}</div>`;
+    const items = active.map(r => {
+      const side = r.side && r.side !== '해당없음' ? '(' + esc(r.side) + ')' : '';
+      const tag = r.status === '완료' ? ' ✓완료' : (r.status === '진행 중' ? ' ▶진행' : '');
+      const cls = r.urgency === '응급' ? 'st-em' : (r.status === '완료' ? 'st-done' : (r.status === '진행 중' ? 'st-ing' : ''));
+      const sub = [r.doctor, r.anesthesia].filter(Boolean).map(v => esc(v)).join(' · ');
+      return `<div class="mp-item ${cls}">${r.urgency==='응급'?'<b class="mp-red">응급</b> ':''}${esc(r.time||'')}<b>${tag}</b><br><b>${esc(r.name)||'-'}</b><br>${esc(dispSurg(r.surgeryName))}${side}${sub?'<br>'+sub:''}</div>`;
+    }).join('');
+    cells += `<div class="mp-cell${red?' mp-sun':(d.getDay()===6?' mp-sat':'')}">${items || '<div class="mp-none">수술 없음</div>'}</div>`;
+  }
+  const md = d => (d.getMonth()+1)+'월 '+d.getDate()+'일';
+  const title = start.getFullYear()+'년 '+md(start)+' ~ '+(end.getFullYear()!==start.getFullYear()?end.getFullYear()+'년 ':'')+md(end)+' 주간 수술계획표';
+  const logo = document.querySelector('.plan-hdr img');
+  const pill = (label, v, bg, fg) => `<div class="mp-pill" style="background:${bg};color:${fg};"><b>${v}</b>${label}</div>`;
+  const key = (label, c) => `<i style="background:${c};"></i>${label}`;
+  const box = document.createElement('div');
+  box.id = 'monthPrint';
+  box.className = 'mp-week';
+  box.innerHTML = `<div class="mp-stripe"></div>
+    <div class="mp-head">${logo?`<img class="mp-logo" src="${logo.src}" alt="본정형외과">`:'<span></span>'}
+      <div class="mp-title">${title}</div>
+      <div class="mp-sum">${pill('수술',total,'#e8f1fb','#1f5c99')}${pill('완료',done,'#e6f4ec','#1f7a45')}${pill('취소',canc,'#eef0f3','#6b7280')}</div></div>
+    <div class="mp-grid">${heads}${cells}</div>
+    <div class="mp-legend"><span>${key('예정','#2f6fb0')}${key('진행','#e08a2b')}${key('완료','#2e9e5b')}${key('응급','#d9363e')} &nbsp;· 취소 수술은 인쇄에서 제외</span><span>천안본정형외과 · 출력일 ${toISO(new Date())}</span></div>`;
+  document.documentElement.appendChild(box);
+  fitMonthPrint(box, 1, 10);
+}
+// 지금 보는 화면(주별/월별)에 맞는 인쇄물 만들기
+function buildCalendarPrint(){ state.view === 'week' ? buildWeekPrint() : buildMonthPrint(); }
 // 한 장에 들어가도록 글자 크기를 줄이고, 그래도 넘치면 잘라내지 않고 다음 장으로 넘김
-function fitMonthPrint(box, weeks){
+function fitMonthPrint(box, weeks, baseSize){
   const grid = box.querySelector('.mp-grid');
   grid.style.gridTemplateRows = '6mm repeat(' + weeks + ', minmax(min-content, 1fr))';
   grid.style.height = '157mm';
   const limit = grid.clientHeight;
   // 격자 줄 높이 합계가 한 장 높이를 넘는지 확인
   const over = () => getComputedStyle(grid).gridTemplateRows.split(' ').reduce((a,v) => a + parseFloat(v), 0) > limit + 1;
-  let size = 8.5;
+  let size = baseSize || 8.5;
   const apply = () => box.querySelectorAll('.mp-item').forEach(e => e.style.fontSize = size + 'pt');
   apply();
   if (over()){ size = 7; apply(); grid.classList.add('mp-dense'); } // 수술이 많은 달은 간격을 먼저 좁힘
@@ -704,15 +751,15 @@ function fitMonthPrint(box, weeks){
   if (over()) grid.style.height = 'auto';
 }
 async function printMonthCalendar(){
-  buildMonthPrint(); // 로고 그림이 준비된 뒤 인쇄
+  buildCalendarPrint(); // 로고 그림이 준비된 뒤 인쇄
   const img = document.querySelector('#monthPrint img');
   if (img && img.decode) { try { await img.decode(); } catch(e) {} }
   window.print();
 }
 window.addEventListener('beforeprint', () => {
-  if (state.view !== 'month') return;
+  if (state.view !== 'month' && state.view !== 'week') return;
   document.documentElement.setAttribute('data-print-mode','month-cal');
-  buildMonthPrint();
+  buildCalendarPrint();
 });
 window.addEventListener('afterprint', () => {
   document.documentElement.removeAttribute('data-print-mode');
@@ -921,6 +968,7 @@ function attachBodyHandlers(){
     const shift = n => { const d=fromISO(state.weekStart); d.setDate(d.getDate()+n); state.weekStart=toISO(d); renderBody(); };
     if (q('btnPrevWeek')) q('btnPrevWeek').onclick = () => shift(-7);
     if (q('btnNextWeek')) q('btnNextWeek').onclick = () => shift(7);
+    if (q('btnPrintWeek')) q('btnPrintWeek').onclick = printMonthCalendar;
     if (q('btnTodayWeek')) q('btnTodayWeek').onclick = () => { state.weekStart = getWeekStartISO(toISO(new Date())); renderBody(); };
     document.querySelectorAll('.weekHead, .weekCard').forEach(el => {
       el.onclick = () => { state.selectedDate = el.getAttribute('data-date'); state.view = 'day'; render(); };
