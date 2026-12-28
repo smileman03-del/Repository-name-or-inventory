@@ -2247,7 +2247,8 @@ const DEFAULT_SPECIAL_OPTS = {
           await writable.close();
         }catch(pickErr){
           if(pickErr && pickErr.name === 'AbortError'){
-            // 사용자가 저장 위치 선택 창에서 취소함 -> 조용히 종료 (초기화하지 않음)
+            // 사용자가 저장 위치 선택 창에서 취소함 -> 기록 저장 여부만 알리고 종료 (초기화하지 않음)
+            showBanner('banner', saveFailed ? 'PDF 저장을 취소했고, 기록 저장에도 실패했습니다. [저장] 버튼을 눌러주세요.' : 'PDF 파일 저장은 취소했습니다. 입력한 기록은 저장되어 있습니다.', !saveFailed);
             return;
           }
           // 그 외 오류면 기존 방식(다운로드 폴더)으로 대체 저장
@@ -2269,8 +2270,7 @@ const DEFAULT_SPECIAL_OPTS = {
         showBanner('banner', 'PDF 파일은 저장되었지만 기록 저장에 실패했습니다. 화면은 그대로 두었으니 [저장] 버튼을 눌러주세요.', false);
       } else {
         const cloudMsg = saveInfo && saveInfo.cloudOk === true ? ' ☁️ 구글 시트에도 동기화되었습니다.' : (saveInfo && saveInfo.cloudOk === false ? ' (시트 동기화는 실패)' : '');
-        showBanner('banner', 'PDF 파일과 기록이 함께 저장되었습니다.' + (saveInfo && saveInfo.overwrote ? ' (같은 환자·날짜 기록에 덮어씀)' : '') + cloudMsg + ' 새 기록 작성을 위해 화면이 초기화되었습니다.', true);
-        clearAll();
+        showBanner('banner', 'PDF 파일과 기록이 함께 저장되었습니다.' + (saveInfo && saveInfo.overwrote ? ' (같은 환자·날짜 기록에 덮어씀)' : '') + cloudMsg + ' 입력 내용은 화면에 남아 있습니다. 다음 환자는 [전체 지우기] 후 작성하세요.', true);
       }
     }catch(e){
       console.error(e);
