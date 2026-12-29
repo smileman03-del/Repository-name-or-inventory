@@ -155,6 +155,25 @@ body.cap input::placeholder,body.cap textarea::placeholder{color:transparent}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* 저장목록 */
+#savedListOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;z-index:9999;padding:60px 12px 12px;box-sizing:border-box}
+#savedListOverlay .sl-box{background:#fff;border-radius:14px;padding:18px;width:min(620px,100%);max-height:calc(100vh - 80px);overflow-y:auto;box-sizing:border-box}
+#savedListOverlay h3{margin:0 0 10px;font-size:16px}
+#savedListOverlay .sl-empty{color:#666;font-size:14px;padding:18px 0;text-align:center}
+#savedListOverlay .sl-note{padding:4px 0}
+#savedListOverlay .sl-rec{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e3e7ea;padding:10px 0}
+#savedListOverlay .sl-info{flex:1;min-width:0;font-size:14px;line-height:1.45}
+#savedListOverlay small{color:#555;font-size:12px}
+#savedListOverlay small.sl-surg{color:#245a91}
+#savedListOverlay .sl-badge{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:100px;font-size:13px;font-weight:700;white-space:nowrap;vertical-align:1px}
+#savedListOverlay .sl-badge.ok{background:#e6f4ec;color:#1f7a45;border:1px solid #2e9e5b}
+#savedListOverlay .sl-badge.no{background:#fff1de;color:#9a5300;border:1px solid #e08a2b}
+#savedListOverlay button{min-height:44px;padding:8px 12px;border-radius:8px;border:1.5px solid #2f6fb0;background:#fff;color:#245a91;font-size:14px;font-weight:600;cursor:pointer;flex-shrink:0}
+#savedListOverlay .sl-load-btn{background:#2f6fb0;color:#fff}
+#savedListOverlay .sl-del-btn{background:#fdecea;color:#b3261e;border-color:#c0392b}
+#savedListOverlay .sl-foot{display:flex;justify-content:flex-end;margin-top:12px}
+</style>
 </head>
 <body>
 <!-- ===== CHEONAN APP NAV ===== -->
@@ -1675,6 +1694,7 @@ sbSelectRegion('full', false);
     try { snap = localStorage.getItem(key); } catch(e) {}
     try { localStorage.removeItem(key); } catch(e) {}
     pendSet(key, false);
+    deletedKeys[key] = true;
     updateStorageBadge();
     showSavedList();
     /* 구글시트에서도 삭제 (백그라운드) */
@@ -1683,6 +1703,7 @@ sbSelectRegion('full', false);
       HC.log('수술마취동의서', '저장 기록 삭제', '1건 (환자 정보는 이력에 남기지 않음)');
       if (snap) HC.undoToast('저장 기록을 삭제했어요.', function () {
         try { localStorage.setItem(key, snap); } catch(e) { HC.toast('되돌리지 못했어요. 저장 공간을 확인해 주세요.'); return; }
+        delete deletedKeys[key];
         updateStorageBadge();
         var d0 = null; try { d0 = JSON.parse(snap); } catch(e) {}
         if (d0) ppCallGas('saveConsentRecord', {key: key, data: d0}).catch(function(){});
@@ -1707,91 +1728,82 @@ sbSelectRegion('full', false);
     } catch(e) { badge.textContent = '💾 --'; }
   }
 
-  function showSavedList() {
-    /* 기존 목록 오버레이가 열려 있으면 먼저 제거 */
-    var prev = document.getElementById('savedListOverlay');
-    if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+  /* 저장목록 — 척추신경치료 동의서와 같은 모양 */
+  var deletedKeys = {};   /* 방금 삭제한 기록은 시트 응답에 남아 있어도 다시 보이지 않게 */
+  function closeSavedList() {
+    var o = document.getElementById('savedListOverlay');
+    if (o && o.parentNode) o.parentNode.removeChild(o);
+  }
 
+  function showSavedList() {
+    closeSavedList(); /* 기존 목록이 열려 있으면 먼저 제거 */
     var overlay = document.createElement('div');
     overlay.id = 'savedListOverlay';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding-top:60px;box-sizing:border-box;';
-    var box = document.createElement('div');
-    box.style.cssText = 'background:#fff;border-radius:14px;padding:24px;width:94%;max-width:580px;max-height:80vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.18);';
-    overlay.appendChild(box);
+    overlay.innerHTML = '<div class="sl-box"></div>';
+    var box = overlay.firstChild;
     document.body.appendChild(overlay);
-    overlay.addEventListener('click', function(e) { if (e.target === overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); });
 
-    /* 목록 렌더링 함수 */
-    function renderList(recs) {
-      var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><strong style="font-size:1.1rem;">📋 저장된 동의서 목록</strong><button id="slClose" style="border:none;background:none;font-size:1.4rem;cursor:pointer;line-height:1;">✕</button></div>';
-      html += '<p style="font-size:0.75rem;color:#1b7a35;margin:0 0 12px;padding:6px 8px;background:#f0fff4;border-radius:6px;">☁️ 구글시트와 자동 동기화 — PC·태블릿 모든 기기에서 동일한 목록이 표시됩니다.</p>';
-      if (recs.length === 0) {
-        html += '<p style="color:#888;text-align:center;padding:24px 0;">저장된 동의서가 없습니다.</p>';
-      } else {
-        recs.forEach(function(r) {
-          var dt = r.savedAt ? new Date(r.savedAt).toLocaleString('ko-KR') : '';
-          var label = (r.ptName || r.chartNo || '이름없음') + (r.chartNo ? ' (' + r.chartNo + ')' : '');
-          var dateStr = (r.dY||'') + '.' + (r.dM ? ('0'+r.dM).slice(-2) : '??') + '.' + (r.dD ? ('0'+r.dD).slice(-2) : '??');
-          html += '<div style="border:1px solid #e3e7ed;border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">';
-          html += '<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:0.95rem;">' + esc(label) + '</div>';
-          if (r.surgDate) dateStr = String(r.surgDate).slice(0, 10).replace(/-/g, '.');
-          html += '<div style="font-size:0.8rem;color:#888;margin-top:2px;">수술일 ' + esc(dateStr) + ' · 저장 ' + esc(dt) + '</div>';
-          if (r.surgName) html += '<div style="font-size:0.82rem;color:#3b6fa8;margin-top:2px;">' + esc(r.surgName) + '</div>';
-          html += '</div>';
-          html += '<div style="display:flex;gap:6px;flex-shrink:0;">';
-          html += '<button class="sl-load-btn" data-key="' + esc(r._key) + '" style="padding:6px 12px;border:none;border-radius:7px;background:#3b6fa8;color:#fff;cursor:pointer;font-size:0.85rem;">불러오기</button>';
-          html += '<button class="sl-del-btn" data-key="' + esc(r._key) + '" style="padding:6px 10px;border:none;border-radius:7px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:0.85rem;">삭제</button>';
-          html += '</div></div>';
-        });
-      }
-      box.innerHTML = html;
-      document.getElementById('slClose').onclick = function() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); };
-      box.addEventListener('click', function(e) {
-        var t = e.target;
-        if (t.classList.contains('sl-load-btn')) { window.__consentLoadRec(t.getAttribute('data-key')); }
-        else if (t.classList.contains('sl-del-btn')) { window.__consentDelRec(t.getAttribute('data-key')); }
+    function renderList(recs, note) {
+      var h = '<h3>📋 저장된 동의서 (' + recs.length + '건)</h3>';
+      if (note) h += '<div class="sl-empty sl-note">' + esc(note) + '</div>';
+      if (!recs.length) h += '<div class="sl-empty">저장된 동의서가 없습니다.</div>';
+      recs.forEach(function(r) {
+        var dateStr = (r.dY||'') + '.' + (r.dM ? ('0'+r.dM).slice(-2) : '??') + '.' + (r.dD ? ('0'+r.dD).slice(-2) : '??');
+        if (r.surgDate) dateStr = String(r.surgDate).slice(0, 10).replace(/-/g, '.');
+        var when = r.savedAt ? new Date(r.savedAt).toLocaleString('ko-KR') : '';
+        h += '<div class="sl-rec"><div class="sl-info"><b>' + esc(r.ptName || '(이름 없음)') + '</b> ' +
+          esc(r.chartNo ? '· 차트 ' + r.chartNo : '') + ' ' +
+          (hasSig(r) ? '<span class="sl-badge ok">✅ 서명 완료</span>' : '<span class="sl-badge no">⚠ 서명 없음</span>') +
+          '<br><small>수술일 ' + esc(dateStr) + ' · 저장 ' + esc(when) + (r._remote ? ' · ☁ 구글시트' : '') + '</small>' +
+          (r.surgName ? '<br><small class="sl-surg">' + esc(window.HC && HC.surgeryName ? HC.surgeryName(r.surgName) : r.surgName) + '</small>' : '') +
+          '</div>' +
+          '<button type="button" class="sl-load-btn" data-key="' + esc(r._key) + '">불러오기</button>' +
+          '<button type="button" class="sl-del-btn" data-key="' + esc(r._key) + '">삭제</button></div>';
       });
+      h += '<div class="sl-foot"><button type="button" class="sl-close">닫기</button></div>';
+      box.innerHTML = h;
     }
 
-    /* 로딩 중 화면 먼저 표시 */
-    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><strong style="font-size:1.1rem;">📋 저장된 동의서 목록</strong><button id="slLoadClose" style="border:none;background:none;font-size:1.4rem;cursor:pointer;line-height:1;">✕</button></div><p style="text-align:center;color:#3b6fa8;padding:24px 0;">☁️ 구글시트에서 목록을 불러오는 중...</p>';
-    document.getElementById('slLoadClose').onclick = function() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); };
+    overlay.onclick = function(e) {
+      var t = e.target;
+      if (t === overlay || t.classList.contains('sl-close')) closeSavedList();
+      else if (t.classList.contains('sl-load-btn')) window.__consentLoadRec(t.getAttribute('data-key'));
+      else if (t.classList.contains('sl-del-btn')) window.__consentDelRec(t.getAttribute('data-key'));
+    };
 
-    /* 구글시트에서 목록 불러오기 */
+    /* 이 기기의 목록을 먼저 보여 주고, 구글시트 목록이 오면 바꾼다 */
+    renderList(getAllRecords(), '구글시트 목록 확인 중...');
+    var fail = function() { renderList(getAllRecords(), '구글시트 목록을 불러오지 못했습니다 (이 기기에 저장된 것만 표시).'); };
+
     ppCallGas('listConsentRecords').then(function(r) {
-      if (r && r.ok && Array.isArray(r.records)) {
-        /* 시트 내용을 이 기기에 보관하되, 이 기기에서 더 나중에 저장한 기록은 덮어쓰지 않는다 */
-        var byKey = {};
-        r.records.forEach(function(d) {
-          if (!d._key) return;
-          var mine = null; try { mine = JSON.parse(localStorage.getItem(d._key)); } catch(e) {}
-          if (mine && Date.parse(mine.savedAt) > (Date.parse(d.savedAt) || 0)) { mine._key = d._key; byKey[d._key] = mine; return; }
-          byKey[d._key] = d;
-          try { localStorage.setItem(d._key, JSON.stringify(d)); } catch(e) {}
-        });
-        /* 시트 저장에 실패해 이 기기에만 있는 기록도 목록에 남긴다 */
-        var pend = pendList();
-        getAllRecords().forEach(function(d) { if (!byKey[d._key] && pend.indexOf(d._key) >= 0) byKey[d._key] = d; });
-        updateStorageBadge();
-        renderList(Object.keys(byKey).map(function(k) { return byKey[k]; })
-          .sort(function(x, y) { return String(y.savedAt || '').localeCompare(String(x.savedAt || '')); }));
-      } else {
-        /* GAS 연결 실패 시 로컬스토리지 목록 표시 */
-        renderList(getAllRecords());
-      }
-    }).catch(function() {
-      renderList(getAllRecords());
-    });
+      if (!(r && r.ok && Array.isArray(r.records))) { fail(); return; }
+      /* 시트 내용을 이 기기에 보관하되, 이 기기에서 더 나중에 저장한 기록은 덮어쓰지 않는다 */
+      var byKey = {};
+      r.records.forEach(function(d) {
+        if (!d._key || deletedKeys[d._key]) return;
+        var mine = null; try { mine = JSON.parse(localStorage.getItem(d._key)); } catch(e) {}
+        if (mine && Date.parse(mine.savedAt) > (Date.parse(d.savedAt) || 0)) { mine._key = d._key; byKey[d._key] = mine; return; }
+        try { localStorage.setItem(d._key, JSON.stringify(d)); } catch(e) {}
+        d._remote = true;
+        byKey[d._key] = d;
+      });
+      /* 시트 저장에 실패해 이 기기에만 있는 기록도 목록에 남긴다 */
+      var pend = pendList();
+      getAllRecords().forEach(function(d) { if (!byKey[d._key] && pend.indexOf(d._key) >= 0) byKey[d._key] = d; });
+      updateStorageBadge();
+      renderList(Object.keys(byKey).map(function(k) { return byKey[k]; })
+        .sort(function(x, y) { return String(y.savedAt || '').localeCompare(String(x.savedAt || '')); }));
+    }).catch(fail);
   }
 
   window.__consentLoadRec = function(key) {
     try {
       var d = JSON.parse(localStorage.getItem(key));
       if (!d) { msg('기록을 찾을 수 없습니다.'); return; }
+      if (String(collectFormData().ptName || '').trim() && !confirm('지금 입력 중인 내용이 사라집니다. 불러올까요?')) return;
       fillFormData(d);
-      var slOverlay = document.getElementById('savedListOverlay');
-      if (slOverlay && slOverlay.parentNode) slOverlay.parentNode.removeChild(slOverlay);
-      msg('저장된 기록을 불러왔습니다.');
+      closeSavedList();
+      msg('불러왔습니다: ' + (d.ptName || d.chartNo || ''));
     } catch(e) { msg('불러오기 실패: ' + e.message); }
   };
 
