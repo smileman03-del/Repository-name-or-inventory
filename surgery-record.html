@@ -1122,7 +1122,67 @@ const DEFAULT_SPECIAL_OPTS = {
   }
   function bgEsc(v){ return String(v || '').replace(/[&<>"]/g, function(ch){ return '&#' + ch.charCodeAt(0) + ';'; }); }
   var bgOwner = null;   // 지금 화면의 비급여 내역이 누구 것인지
+  // ── 비급여 항목 → 사용 재료 목록 자동 체크 ──
+  var bgAuto = [];   // 자동 체크한 줄: {id, manual(원래 직접 체크했는지), qty(원래 수량)}
+  // 비급여 이름과 기록지 이름이 다른 품목의 짝
+  var BG_ALIAS = { '박티그라(픽스)':'박티그라', '리포라제주':'리포라제', 'PENKODFSURGI':'PENKO DF SURGI SWORD' };
+  function bgKey(v){
+    var k = bgNorm(v).toUpperCase().replace(/\/CM당$/, '');
+    return k;
+  }
+  function bgRow(id){ return document.querySelector('#catalogRoot tr[data-id="' + CSS.escape(id) + '"]'); }
+  // 짝이 하나로 확실할 때만 그 줄을 돌려주고, 애매하면 null
+  function bgFindRow(line, spec){
+    var name = bgKey(line.name), m = name.match(/^(.+)\(([\d.]+(ML|CC|MG|G))\)$/);
+    if (m) { name = m[1]; spec = spec || m[2]; }
+    Object.keys(BG_ALIAS).forEach(function(a){ if (bgKey(a) === name) name = bgKey(BG_ALIAS[a]); });
+    var rows = Array.prototype.filter.call(document.querySelectorAll('#catalogRoot tr[data-id]'), function(tr){
+      return bgKey(tr.dataset.name) === name;
+    });
+    var sp = bgKey(spec);
+    var same = rows.filter(function(tr){ return sp && bgKey(tr.dataset.spec) === sp; });
+    if (same.length === 1) return same[0];
+    if (rows.length !== 1) return null;
+    var size = /^[\d.]+(ML|CC|MG|G)$/;   // 용량이 서로 다르면 다른 품목
+    if (size.test(sp) && size.test(bgKey(rows[0].dataset.spec))) return null;
+    return rows[0];
+  }
+  function bgCheckItems(lines){
+    var specs = {};
+    try { (JSON.parse(localStorage.getItem('bg_cat') || '[]') || []).forEach(function(i){ specs[i.c] = i.e || ''; }); } catch(e) {}
+    var found = [], missed = [];
+    lines.forEach(function(l){
+      var tr = bgFindRow(l, specs[l.code]);
+      if (!tr) { missed.push(l.name); return; }
+      var hit = found.filter(function(f){ return f.tr === tr; })[0];
+      if (hit) hit.qty += Number(l.qty) || 0; else found.push({ tr: tr, qty: Number(l.qty) || 0 });
+    });
+    var done = 0;
+    found.forEach(function(f){
+      var chk = f.tr.querySelector('.chk'), qty = f.tr.querySelector('.qty'), id = f.tr.dataset.id;
+      // 이미 직접 체크하고 수량까지 넣은 줄은 덮어쓰지 않음
+      if (chk.checked && qty.value && Number(qty.value) !== f.qty) { missed.push(f.tr.dataset.name + ' (수량 다름: 비급여 ' + f.qty + ')'); return; }
+      bgAuto.push({ id: id, manual: chk.checked && !autoCheckedIds.has(id), qty: qty.value });
+      chk.checked = true;
+      if (f.qty) qty.value = f.qty;
+      f.tr.closest('.cat-block').classList.add('open');
+      done++;
+    });
+    applyFilters();
+    bgAuto.forEach(function(a){ var tr = bgRow(a.id); if (tr) tr.classList.remove('is-hidden'); });
+    return { done: done, missed: missed };
+  }
+  // 자동 체크한 것만 원래대로 (수술종류 권장품목과 직접 체크한 것은 유지)
+  function bgUncheck(){
+    bgAuto.forEach(function(a){
+      var tr = bgRow(a.id); if (!tr) return;
+      tr.querySelector('.chk').checked = a.manual || autoCheckedIds.has(a.id);
+      tr.querySelector('.qty').value = a.qty;
+    });
+    bgAuto = [];
+  }
   function bgClear(){
+    bgUncheck();
     ['bg_setname','bg_memo'].forEach(function(id){ document.getElementById(id).value = ''; });
     var s = document.getElementById('s_name');
     if (s && bgOwner && s.value === bgOwner.filledName) s.value = '';
@@ -1174,8 +1234,10 @@ const DEFAULT_SPECIAL_OPTS = {
         return sec + l.name + ' × ' + l.qty + ' = ₩' + (l.amount || 0).toLocaleString('ko-KR');
       }).join('\n');
       bgOwner = { patient: d.patient || no, patientName: d.patientName || nm, filledName: filled };
+      var res = bgCheckItems(d.lines || []);
       bgBannerShow('✅ <b>' + bgEsc(d.patientName) + ' ' + bgEsc(d.patient) + '</b> 환자의 비급여 내역을 불러왔습니다. &nbsp;|&nbsp; 세트: <b>' +
-        bgEsc(d.setName || '-') + '</b> &nbsp;|&nbsp; 합계: <b>₩' + (d.total || 0).toLocaleString('ko-KR') + '</b>', true);
+        bgEsc(d.setName || '-') + '</b> &nbsp;|&nbsp; 합계: <b>₩' + (d.total || 0).toLocaleString('ko-KR') + '</b><br>☑️ 사용 재료 목록에 ' + res.done + '개 자동 체크' +
+        (res.missed.length ? '<br><span style="color:#e65100">⚠️ 직접 확인해 주세요: ' + res.missed.map(bgEsc).join(', ') + '</span>' : ''), true);
     } catch(e) {
       alert('비급여 불러오기 실패: ' + e);
     }
@@ -1687,6 +1749,10 @@ const DEFAULT_SPECIAL_OPTS = {
       surgeryTypes.filter(t=>t.code===cur || !hiddenType(t.label)).map(t=>`<option value="${t.code}">${typeName(t.label)}</option>`).join('');
     if(surgeryTypes.some(t=>t.code===cur)) sType.value = cur;
   }
+  let bgKeep = [];
+  sType.addEventListener('change', ()=>{
+    bgKeep = bgAuto.filter(a=>{ const tr = bgRow(a.id); return tr && tr.querySelector('.chk').checked; });
+  });
   sType.addEventListener('change', ()=>{
     const surgery = sType.value;
     highlightPresetChips();
@@ -1720,6 +1786,10 @@ const DEFAULT_SPECIAL_OPTS = {
     presetToggleWrap.classList.add('active');
     applyFilters();
     showBanner('banner', '권장품목이 자동으로 체크되었습니다. 규격/사용수량을 확인하고 필요시 수정해주세요.', true);
+  });
+
+  sType.addEventListener('change', ()=>{
+    bgKeep.forEach(a=>{ const tr = bgRow(a.id); if(tr){ tr.querySelector('.chk').checked = true; tr.classList.remove('is-hidden'); } });
   });
 
   document.getElementById('savePresetBtn').addEventListener('click', async ()=>{
@@ -2285,7 +2355,7 @@ const DEFAULT_SPECIAL_OPTS = {
     }
   }
   function clearAll(){
-    document.getElementById('bg_setname').value=''; document.getElementById('bg_memo').value=''; bgOwner=null; document.getElementById('bgBanner').style.display='none';
+    document.getElementById('bg_setname').value=''; document.getElementById('bg_memo').value=''; bgOwner=null; bgAuto=[]; document.getElementById('bgBanner').style.display='none';
     document.querySelectorAll('#panel-new input[type=text]:not(.spec), #panel-new input[type=date], #panel-new input[type=time]').forEach(i=>i.value='');
     document.getElementById('p_dept').value = '정형외과';
     document.getElementById('p_doctor').value = '김진일';
@@ -2419,6 +2489,7 @@ const DEFAULT_SPECIAL_OPTS = {
     document.getElementById('s_diagnosis').value = d.s_diagnosis||'';
     document.getElementById('bg_setname').value = d.bg_setname || '';
     document.getElementById('bg_memo').value = d.bg_memo || '';
+    bgAuto = [];
     bgOwner = (d.bg_setname || d.bg_memo) ? { patient: d.p_no || '', patientName: d.p_name || '' } : null;
     sType.value = (d.s_type==='CTR_LOCAL' ? 'CTR' : d.s_type)||'';
     autoCheckedIds.clear();
